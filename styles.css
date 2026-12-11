@@ -41,7 +41,9 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 }
 .panel-header p { margin-top: 2px; color: var(--muted); font-size: 13px; }
 .transit-credit { color: var(--muted); font-size: 12px; line-height: 1.5; text-underline-offset: 3px; }
-.departure-credit { margin-top: 10px; }
+.intro-credit { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.intro-credit summary { width: fit-content; cursor: pointer; }
+.intro-credit p { margin-top: 4px; }
 .result .transit-credit, #recheck-result .transit-credit { display: inline-block; margin-top: 8px; }
 .chat { display: flex; min-height: 390px; flex-direction: column; }
 .messages {

@@ -122,8 +122,9 @@ function renderPlan(plan, mode) {
   const result = elements.result;
   result.replaceChildren();
   result.hidden = false;
+  const hasRoute = Boolean(plan.departure_time && plan.route_status === '조회 성공');
   addText(result, 'result-label', mode === 'preview' ? '가상 데이터로 만든 출발 계획' : '운영 Endpoint 조회 결과');
-  if (plan.departure_time && plan.route_status === '조회 성공') {
+  if (hasRoute) {
     const previousDay = plan.departure_day_offset === -1 ? '전날 ' : '';
     addText(result, '', `권장 출발 ${previousDay}${plan.departure_time}`, 'h3');
     addText(result, '', `${plan.place} · ${plan.time} 약속`);
