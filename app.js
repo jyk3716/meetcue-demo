@@ -22,7 +22,6 @@ const elements = Object.fromEntries([
   'recheck', 'recheck-availability', 'recheck-current', 'recheck-saved', 'recheck-taxi-label', 'recheck-taxi', 'recheck-demo',
   'recheck-time', 'recheck-replay', 'recheck-feedback', 'recheck-result', 'copy-area', 'copy', 'copy-status',
 ].map((id) => [id, document.getElementById(id)]));
-const transitCredit = document.querySelector('.transit-credit');
 
 function readSavedOrigin() {
   try {
@@ -129,7 +128,7 @@ function renderPlan(plan, mode) {
     addText(result, '', `권장 출발 ${previousDay}${plan.departure_time}`, 'h3');
     addText(result, '', `${plan.place} · ${plan.time} 약속`);
     addText(result, '', `대중교통 ${plan.travel_minutes}분 · 도착 여유 ${plan.early_arrival_minutes}분`);
-    result.append(transitCredit.cloneNode(true));
+
   } else {
     addText(result, '', plan.clarification || plan.route_status || '약속 시간과 장소를 확인해 주세요.');
   }
@@ -219,7 +218,7 @@ function renderRecheck(context, latest, origin, checkedAt, replay, includeTaxi) 
     if (typeof route.summary === 'string' && route.summary.trim()) addText(row, '', route.summary, 'small');
     if (route.lateMinutes) addText(row, '', `${route.lateMinutes}분 지각 예상`, 'small');
   }
-  result.append(transitCredit.cloneNode(true));
+
   if (includeTaxi) renderTaxiOption(result, context.plan, latest.plan.taxi_option, checkedAt);
 
   if (recommended.lateMinutes > 0) {
