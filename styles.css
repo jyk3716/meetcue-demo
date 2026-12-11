@@ -147,7 +147,7 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
     min-height: 0; max-height: min(44vh, 420px);
     max-height: min(44dvh, 420px, max(0px, calc(100dvh - 210px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))));
     overflow: hidden auto; overscroll-behavior-y: contain;
-    border: 0; border-radius: 0; background: #f4fbf8;
+    border: 0; border-radius: 0; background: #fff;
   }
   #mobile-plan-details > .departure > .panel-header { display: none; }
   #mobile-plan-details .departure-body {
