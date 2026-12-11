@@ -1,7 +1,7 @@
 import {
-  compareDeparture, createAgentInput, createTranscript, DEMO_DATE, DEMO_MESSAGES, DEMO_ORIGIN, DEMO_PLAN,
+  compareDeparture, createAgentInput, createTranscript, DEMO_DATE, DEMO_MESSAGES, DEMO_ORIGIN, DEMO_PLAN, DEMO_REFERENCE_DATE,
   forecastTaxi, formatKoreanTime, getCurrentOrigin, getDepartureTimestamp, isValidOrigin, parseKoreanTime,
-} from './meetcue.js?v=chat-history-1';
+} from './meetcue.js?v=agreement-1';
 
 const storedOriginKey = 'meetcue.saved-origin';
 const messages = [...DEMO_MESSAGES];
@@ -56,13 +56,13 @@ function appendMessage({ sender, text }) {
 }
 
 function currentTranscript() {
-  const referenceDate = messages.length === DEMO_MESSAGES.length ? DEMO_DATE
+  const referenceDate = messages.length === DEMO_MESSAGES.length ? DEMO_REFERENCE_DATE
     : new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format();
   return createTranscript(messages, referenceDate);
 }
 
 function isDemoScenario(transcript, origin) {
-  return transcript === createTranscript(DEMO_MESSAGES, DEMO_DATE) && origin === DEMO_ORIGIN;
+  return transcript === createTranscript(DEMO_MESSAGES, DEMO_REFERENCE_DATE) && origin === DEMO_ORIGIN;
 }
 
 function updateMobilePlan(plan) {
