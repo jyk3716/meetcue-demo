@@ -61,11 +61,14 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .small-button { padding: 8px 12px; font-size: 13px; }
 .departure-body { padding: 20px 22px 22px; }
 .origin-display { display: flex; gap: 13px; align-items: center; padding: 13px 14px; background: #f3f7f8; border: 1px solid #e7eef0; border-radius: 8px; }
+.origin-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.origin-display #locate { flex-shrink: 0; white-space: nowrap; }
 .origin-display strong { display: block; margin-top: 2px; }
 .pin { width: 14px; height: 14px; border: 2px solid var(--accent); border-radius: 50% 50% 50% 0; rotate: -45deg; margin: 0 4px 4px; flex: 0 0 14px; }
 .label, #origin-detail, .feedback { color: var(--muted); font-size: 12px; line-height: 1.5; }
 #origin-detail { margin-top: 2px; }
-.origin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.origin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.origin-actions:has(> button:not([hidden])) { margin-top: 12px; }
 .outline-button, .text-button { color: var(--accent); font-size: 13px; font-weight: 700; }
 .outline-button { background: #fff; border: 1px solid #bbd7cf; border-radius: 7px; padding: 8px 10px; }
 .outline-button:hover { background: #f0faf5; }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=inline-plan-2">
+  <link rel="stylesheet" href="./styles.css?v=inline-plan-3">
   <script type="module" src="./app.js?v=inline-plan-1"></script>
 </head>
 <body>
@@ -60,10 +60,10 @@
           <p class="preview-sheet-note">예시 대화와 가상 경로로 시연해요.</p>
           <div class="origin-display">
             <span class="pin" aria-hidden="true"></span>
-            <div><p class="label">출발지</p><strong id="origin-name"></strong><p id="origin-detail"></p></div>
+            <div class="origin-text"><p class="label">출발지</p><strong id="origin-name"></strong><p id="origin-detail"></p></div>
+            <button type="button" id="locate" class="outline-button">현재 위치 사용</button>
           </div>
           <div class="origin-actions">
-            <button type="button" id="locate" class="outline-button">현재 위치 사용</button>
             <button type="button" id="demo-origin" class="outline-button">죽전역 사용</button>
             <button type="button" id="saved-origin" class="outline-button" hidden>저장한 출발지 사용</button>
             <button type="button" id="save-origin" class="text-button" hidden>이 위치 저장</button>
