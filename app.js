@@ -1,7 +1,7 @@
 import {
   compareDeparture, createAgentInput, createTranscript, DEMO_DATE, DEMO_MESSAGES, DEMO_ORIGIN, DEMO_PLAN,
   forecastTaxi, formatKoreanTime, getCurrentOrigin, getDepartureTimestamp, isValidOrigin, parseKoreanTime,
-} from './meetcue.js';
+} from './meetcue.js?v=chat-history-1';
 
 const storedOriginKey = 'meetcue.saved-origin';
 const messages = [...DEMO_MESSAGES];

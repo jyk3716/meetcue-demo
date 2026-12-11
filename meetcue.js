@@ -6,6 +6,10 @@ export const DEMO_ORIGIN = Object.freeze({
 });
 
 export const DEMO_MESSAGES = Object.freeze([
+  { sender: '윤정', text: '이번 토요일에 판교에서 커피 한잔할래?' },
+  { sender: '민지', text: '좋아! 저녁 6시에 판교역 1번 출구 어때?' },
+  { sender: '윤정', text: '6시는 좀 빠듯해. 7시는 어때?' },
+  { sender: '윤정', text: '날도 추운데 역 근처 카페에서 바로 보자.' },
   { sender: '민지', text: '12월 12일 오후 7시에 스타벅스 판교알파돔타워점에서 보자.' },
   { sender: '윤정', text: '좋아.' },
 ]);
