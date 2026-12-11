@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=time-check-card-1">
-  <script type="module" src="./app.js?v=time-check-card-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=room-switcher-1">
+  <script type="module" src="./app.js?v=room-switcher-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -29,7 +29,17 @@
     <div class="workspace">
       <section class="panel chat" aria-labelledby="chat-title">
         <header class="panel-header">
-          <div><h2 id="chat-title">판교 약속</h2><p>민지, 윤정</p></div>
+          <div class="chat-room-heading">
+            <h2 id="chat-title">
+              <span id="chat-room-name">판교 약속</span>
+              <button type="button" id="chat-room-toggle" aria-controls="chat-room-list" aria-expanded="false" hidden>판교 약속</button>
+            </h2>
+            <p id="chat-room-members">민지, 윤정</p>
+            <nav id="chat-room-list" aria-label="시연 채팅방" hidden>
+              <a id="pangyo-room-link" href="./">판교 약속</a>
+              <a id="time-check-room-link" href="?example=time-check">광교 약속 <span>오전·오후 확인</span></a>
+            </nav>
+          </div>
           <div class="chat-actions">
             <span class="chat-label">데모 단톡방</span>
             <div id="demo-time-control" class="demo-time-control" role="group" aria-label="예시 시간 조절" hidden>

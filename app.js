@@ -11,11 +11,22 @@ const maxStoredTranscriptLength = 24000;
 const minuteMs = 60_000;
 const timeStepMs = 5 * minuteMs;
 const demoTranscript = createTranscript(DEMO_MESSAGES, DEMO_REFERENCE_DATE);
+const timeCheckDate = '2026-12-19';
+const timeCheckPlace = '광교중앙역 1번 출구';
 const timeCheckMessages = [
-  { sender: '민지', text: '다음 주 화요일 7시에 스타벅스 판교알파돔타워점에서 보자.' },
+  { sender: '하린', text: `12월 19일에 ${timeCheckPlace}에서 7시에 보자.` },
   { sender: '윤정', text: '좋아.' },
 ];
 const timeCheckTranscript = createTranscript(timeCheckMessages, DEMO_REFERENCE_DATE);
+const timeCheckRoute = {
+  travel_minutes: 32,
+  summary: '죽전역 → 광교중앙역 · 가상 경로',
+  steps: [
+    { mode: 'subway', line: '예시 A선', from: '죽전역', to: '예시 환승역', minutes: 15 },
+    { mode: 'walk', line: '', from: '', to: '', minutes: 3 },
+    { mode: 'subway', line: '예시 B선', from: '예시 환승역', to: '광교중앙역', minutes: 14 },
+  ],
+};
 const kstDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 const meetingDateLabel = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short',
@@ -45,6 +56,7 @@ let timeCheckExample = false;
 
 const elements = Object.fromEntries([
   'mode', 'messages', 'message-form', 'message', 'sender', 'reset-example', 'chat-plan-notice', 'origin-name', 'origin-detail', 'locate',
+  'chat-room-name', 'chat-room-toggle', 'chat-room-members', 'chat-room-list', 'pangyo-room-link', 'time-check-room-link',
   'chat-thread', 'restored-appointment', 'private-departure-message', 'plan-storage-note', 'composer-feedback', 'demo-time-control', 'demo-time',
   'demo-time-earlier', 'demo-time-later',
   'demo-origin', 'saved-origin', 'save-origin', 'forget-origin', 'location-status', 'plan-button',
@@ -59,6 +71,8 @@ const departurePanel = workspace.querySelector('.departure');
 const mobilePlanToggle = elements['mobile-plan-toggle'];
 const mobilePlanDetails = elements['mobile-plan-details'];
 const mobileLayout = window.matchMedia('(max-width: 720px)');
+const roomToggle = elements['chat-room-toggle'];
+const roomList = elements['chat-room-list'];
 
 function readSavedOrigin() {
   try {
@@ -352,19 +366,24 @@ function previewPlan(transcript, origin) {
   if (isDemoScenario(transcript, origin)) return DEMO_PLAN;
   if (!timeCheckExample || origin !== DEMO_ORIGIN) return null;
 
-  const date = '2026-12-15';
   if (transcript === timeCheckTranscript) {
     return {
-      agreement_status: '확정', can_plan: false, date, time: '', place: DEMO_PLAN.place,
-      clarification: '다음 주 화요일 7시는 오전 7시인가요, 오후 7시인가요?', route_status: '약속 확인 필요',
+      agreement_status: '확정', can_plan: false, date: timeCheckDate, time: '', place: timeCheckPlace,
+      clarification: '12월 19일 약속은 오전 7시인가요, 오후 7시인가요?', route_status: '약속 확인 필요',
     };
   }
-  if (transcript === withTimeAnswer(timeCheckTranscript, '오후 7시')) return { ...DEMO_PLAN, date };
-  if (transcript === withTimeAnswer(timeCheckTranscript, '오전 7시')) {
-    const departure = parseKoreanTime(date, DEMO_PLAN.departure_time) - 12 * 60 * minuteMs;
-    return { ...DEMO_PLAN, date, time: '07:00', departure_time: formatKoreanTime(departure, date) };
-  }
-  return null;
+  const time = transcript === withTimeAnswer(timeCheckTranscript, '오전 7시') ? '07:00'
+    : transcript === withTimeAnswer(timeCheckTranscript, '오후 7시') ? '19:00' : '';
+  if (!time) return null;
+
+  const earlyArrival = DEMO_PLAN.early_arrival_minutes;
+  const travel = timeCheckRoute.travel_minutes;
+  const departure = parseKoreanTime(timeCheckDate, time) - (travel + earlyArrival) * minuteMs;
+  return {
+    agreement_status: '확정', can_plan: true, date: timeCheckDate, time, place: timeCheckPlace,
+    route_status: '조회 성공', travel_minutes: travel, early_arrival_minutes: earlyArrival,
+    departure_time: formatKoreanTime(departure, timeCheckDate), departure_day_offset: 0, route_options: [timeCheckRoute],
+  };
 }
 
 async function requestPlan(transcript, origin) {
@@ -726,6 +745,29 @@ function placeDeparturePanel({ matches }) {
 placeDeparturePanel(mobileLayout);
 mobileLayout.addEventListener('change', placeDeparturePanel);
 
+function setRoomMenuOpen(open) {
+  roomList.hidden = !open;
+  roomToggle.setAttribute('aria-expanded', String(open));
+}
+
+roomToggle.addEventListener('click', () => setRoomMenuOpen(roomList.hidden));
+roomList.addEventListener('click', (event) => {
+  if (event.target.closest('[aria-current="page"]')) {
+    event.preventDefault();
+    roomToggle.focus();
+  }
+  setRoomMenuOpen(false);
+});
+document.addEventListener('click', (event) => {
+  if (!roomList.hidden && !roomToggle.contains(event.target) && !roomList.contains(event.target)) setRoomMenuOpen(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || event.defaultPrevented || roomList.hidden) return;
+  event.preventDefault();
+  setRoomMenuOpen(false);
+  roomToggle.focus();
+});
+
 elements['message-form'].addEventListener('submit', (event) => {
   event.preventDefault();
   const text = elements.message.value.trim();
@@ -837,6 +879,7 @@ document.addEventListener('visibilitychange', checkReminder);
 document.addEventListener('visibilitychange', () => checkPrivateDeparture());
 window.addEventListener('focus', () => checkPrivateDeparture());
 window.addEventListener('pageshow', () => {
+  setRoomMenuOpen(false);
   const privateMessage = elements['private-departure-message'];
   if (!privateMessage.hidden) showPrivateMessageInView(privateMessage);
   void checkPrivateDeparture();
@@ -928,6 +971,18 @@ function setWebMode(operating) {
   live = operating;
   webModeKnown = true;
   timeCheckExample = !live && new URLSearchParams(window.location.search).get('example') === 'time-check';
+  elements['chat-room-name'].hidden = !live;
+  roomToggle.hidden = live;
+  if (!live) {
+    const currentRoom = timeCheckExample ? elements['time-check-room-link'] : elements['pangyo-room-link'];
+    currentRoom.setAttribute('aria-current', 'page');
+    if (timeCheckExample) {
+      roomToggle.textContent = '광교 약속';
+      elements['chat-room-members'].textContent = '하린, 윤정';
+      const participant = elements.sender.options[1];
+      participant.textContent = participant.value = '하린';
+    }
+  }
   elements.mode.textContent = live ? '운영 모드' : '예시 시연';
   elements['copy-area'].hidden = live;
   elements['reset-example'].hidden = live;

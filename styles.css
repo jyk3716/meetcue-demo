@@ -48,6 +48,23 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .result .transit-credit { display: inline-block; margin-top: 8px; }
 .chat { display: flex; min-height: 390px; flex-direction: column; }
 .chat > .panel-header { flex-wrap: wrap; }
+.chat-room-heading { position: relative; }
+#chat-room-toggle {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0; border: 0; background: transparent; color: inherit; letter-spacing: inherit; text-align: left;
+}
+#chat-room-toggle:focus-visible { outline-offset: -1px; }
+#chat-room-list {
+  position: absolute; z-index: 3; inset: calc(100% + 8px) auto auto 0;
+  display: grid; gap: 2px; width: min(190px, calc(100vw - 32px)); padding: 5px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 4px 14px #18263220;
+}
+#chat-room-list a {
+  display: block; padding: 8px 9px; border-radius: 5px;
+  color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.4; text-decoration: none;
+}
+#chat-room-list a span { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 500; }
+#chat-room-list a:is(:hover, :focus-visible, [aria-current]) { background: var(--soft); }
 .chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .demo-time-control {
   display: inline-flex; align-items: stretch; min-height: 36px; overflow: hidden;
