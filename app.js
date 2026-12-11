@@ -22,11 +22,13 @@ const elements = Object.fromEntries([
   'result', 'reminder', 'reminder-toggle', 'reminder-feedback',
   'recheck', 'recheck-availability', 'recheck-current', 'recheck-saved', 'recheck-taxi-label', 'recheck-taxi', 'recheck-demo',
   'recheck-time', 'recheck-replay', 'recheck-feedback', 'recheck-result', 'copy-area', 'copy', 'copy-status',
-  'mobile-plan-toggle', 'mobile-plan-departure', 'mobile-plan-meeting', 'mobile-plan-close', 'mobile-plan-dialog',
+  'mobile-plan', 'mobile-plan-toggle', 'mobile-plan-departure', 'mobile-plan-meeting', 'mobile-plan-details',
 ].map((id) => [id, document.getElementById(id)]));
 const workspace = document.querySelector('.workspace');
 const departurePanel = workspace.querySelector('.departure');
-const planDialog = elements['mobile-plan-dialog'];
+const mobilePlanToggle = elements['mobile-plan-toggle'];
+const mobilePlanDetails = elements['mobile-plan-details'];
+const mobileLayout = window.matchMedia('(max-width: 720px)');
 
 function readSavedOrigin() {
   try {
@@ -79,6 +81,11 @@ function updateMobilePlan(plan) {
     meeting.textContent = '';
     meeting.hidden = true;
   }
+}
+
+function setMobilePlanExpanded(expanded) {
+  mobilePlanToggle.setAttribute('aria-expanded', String(expanded));
+  mobilePlanDetails.inert = !expanded;
 }
 
 function resetPlan() {
@@ -257,7 +264,7 @@ function renderRecheck(context, latest, origin, checkedAt, replay, includeTaxi) 
         elements['recheck-feedback'].textContent = '입력 중인 메시지가 길어요. 문구를 줄인 뒤 다시 눌러 주세요.';
         return;
       }
-      if (planDialog.open) planDialog.close();
+      setMobilePlanExpanded(false);
       input.value = next;
       input.focus();
       input.setSelectionRange(next.length, next.length);
@@ -281,6 +288,7 @@ async function recheck(getOrigin, replayTime = null) {
     const checkedAt = replayTime !== null ? parseKoreanTime(DEMO_DATE, replayTime) : Date.now();
     elements['recheck-feedback'].textContent = '';
     renderRecheck(context, latest, origin, checkedAt, replayTime !== null, includeTaxi && latest.mode === 'live');
+    if (!mobilePlanDetails.inert) elements['recheck-result'].firstElementChild?.scrollIntoView({ block: 'nearest' });
   } catch (error) {
     if (activePlan === context) elements['recheck-feedback'].textContent = error.message;
   } finally {
@@ -291,26 +299,24 @@ async function recheck(getOrigin, replayTime = null) {
 for (const message of messages) appendMessage(message);
 updateOrigin();
 
-elements['mobile-plan-toggle'].addEventListener('click', () => {
-  planDialog.append(departurePanel);
-  elements['mobile-plan-close'].hidden = false;
-  planDialog.showModal();
-  elements['mobile-plan-toggle'].setAttribute('aria-expanded', 'true');
+mobilePlanToggle.addEventListener('click', () => {
+  setMobilePlanExpanded(mobilePlanDetails.inert);
 });
 
-elements['mobile-plan-close'].addEventListener('click', () => planDialog.close());
-planDialog.addEventListener('click', (event) => {
-  if (event.target === planDialog) planDialog.close();
+elements['mobile-plan'].addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || event.defaultPrevented || mobilePlanDetails.inert) return;
+  setMobilePlanExpanded(false);
+  mobilePlanToggle.focus();
 });
-planDialog.addEventListener('close', () => {
-  if (planDialog.open) return;
-  workspace.append(departurePanel);
-  elements['mobile-plan-close'].hidden = true;
-  elements['mobile-plan-toggle'].setAttribute('aria-expanded', 'false');
-});
-window.matchMedia('(max-width: 720px)').addEventListener('change', (event) => {
-  if (!event.matches && planDialog.open) planDialog.close();
-});
+
+function placeDeparturePanel({ matches }) {
+  setMobilePlanExpanded(false);
+  const container = matches ? mobilePlanDetails : workspace;
+  if (departurePanel.parentElement !== container) container.append(departurePanel);
+}
+
+placeDeparturePanel(mobileLayout);
+mobileLayout.addEventListener('change', placeDeparturePanel);
 
 elements['message-form'].addEventListener('submit', (event) => {
   event.preventDefault();

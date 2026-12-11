@@ -100,20 +100,20 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .late-action { margin-top: 12px; }
 .copy-area { margin-top: 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#mobile-plan-toggle, #mobile-plan-close { display: none; }
+#mobile-plan { display: none; }
 @media (max-width: 720px) {
-  .site-header, .intro h1, .intro .slogan, .chat-label, .chat .panel-header p,
+  .site-header, .intro h1, .intro .slogan, .chat-label, .chat > .panel-header p,
   .workspace > .departure { display: none; }
   .layout { position: relative; height: 100vh; height: 100dvh; padding: 0; }
   .workspace { display: block; height: 100%; min-width: 0; }
   .chat { height: 100%; min-height: 0; border: 0; border-radius: 0; }
-  .chat .panel-header {
+  .chat > .panel-header {
     flex-shrink: 0; min-height: calc(58px + env(safe-area-inset-top, 0px));
     padding: calc(7px + env(safe-area-inset-top, 0px)) calc(102px + env(safe-area-inset-right, 0px))
       7px max(16px, env(safe-area-inset-left, 0px));
   }
-  .chat .panel-header > div { min-width: 0; }
-  .chat .panel-header h2 { overflow-wrap: anywhere; }
+  .chat > .panel-header > div { min-width: 0; }
+  .chat > .panel-header h2 { overflow-wrap: anywhere; }
 
   .intro {
     position: absolute; z-index: 2; top: calc(9px + env(safe-area-inset-top, 0px));
@@ -127,11 +127,31 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
     border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px #18263220;
   }
 
+  #mobile-plan {
+    display: block; flex-shrink: 0; min-width: 0;
+    margin: 10px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+    background: var(--soft); border: 1px solid #c5e3d8; border-radius: 11px;
+  }
   #mobile-plan-toggle {
     display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; gap: 10px; align-items: center;
-    min-width: 0; min-height: 61px; flex-shrink: 0; padding: 9px 11px; text-align: left;
-    margin: 10px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
-    background: var(--soft); color: var(--ink); border: 1px solid #c5e3d8; border-radius: 11px;
+    width: 100%; min-width: 0; min-height: 59px; padding: 9px 11px; text-align: left;
+    background: transparent; color: var(--ink); border: 0; border-radius: inherit;
+  }
+  #mobile-plan-toggle:focus-visible { outline-offset: -3px; }
+  #mobile-plan-details {
+    display: grid; grid-template-rows: 0fr; min-width: 0; overflow: hidden;
+    border-radius: 0 0 10px 10px; transition: grid-template-rows 210ms ease-in-out;
+  }
+  #mobile-plan-toggle[aria-expanded="true"] + #mobile-plan-details { grid-template-rows: 1fr; }
+  #mobile-plan-details > .departure {
+    min-height: 0; max-height: min(44vh, 420px);
+    max-height: min(44dvh, 420px, max(0px, calc(100dvh - 210px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))));
+    overflow: hidden auto; overscroll-behavior-y: contain;
+    border: 0; border-radius: 0; background: #f4fbf8;
+  }
+  #mobile-plan-details > .departure > .panel-header { display: none; }
+  #mobile-plan-details .departure-body {
+    padding: 12px; border-top: 1px solid #c5e3d8;
   }
   .mobile-plan-icon {
     position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
@@ -150,7 +170,9 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
   .mobile-plan-chevron {
     justify-self: center; width: 8px; height: 8px; color: var(--accent);
     border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+    transition: transform 210ms ease-in-out;
   }
+  #mobile-plan-toggle[aria-expanded="true"] .mobile-plan-chevron { transform: rotate(225deg); }
 
   .messages {
     min-height: 0; max-height: none; gap: 15px; padding: 18px max(14px, env(safe-area-inset-right, 0px))
@@ -169,24 +191,9 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
   .message-form input, .message-form select { min-height: 42px; padding: 7px 8px; font-size: 16px; }
   .message-form .small-button { min-height: 42px; padding-inline: 10px; }
 
-  #mobile-plan-dialog {
-    position: fixed; inset: auto 0 0; width: 100%; max-width: none;
-    max-height: calc(100vh - 24px); max-height: calc(100dvh - max(20px, env(safe-area-inset-top, 0px)));
-    margin: 0; padding: 0; overflow-y: auto; overscroll-behavior-y: contain;
-    border: 0; border-radius: 18px 18px 0 0; background: #fff; color: var(--ink);
-    box-shadow: 0 -6px 24px #18263225;
-  }
-  #mobile-plan-dialog::backdrop { background: #18263273; }
-  #mobile-plan-dialog .departure { overflow: visible; border: 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
-  #mobile-plan-dialog .panel-header {
-    position: sticky; z-index: 1; top: 0; min-height: 56px; padding: 9px 16px; background: #fff;
-  }
-  #mobile-plan-dialog .departure-body { padding: 16px; }
-  #mobile-plan-close:not([hidden]) {
-    display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; min-height: 40px;
-    min-width: 42px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px;
-    background: #fff; color: var(--ink); font-size: 13px; font-weight: 700;
-  }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  #mobile-plan-details, .mobile-plan-chevron { transition: none; }
 }
 
 .preview-help { margin: 0.55rem 0 0; font-size: 0.92rem; line-height: 1.55; color: #415268; }
