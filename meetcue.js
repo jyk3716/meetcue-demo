@@ -20,6 +20,7 @@ export const DEMO_PLAN = {
   agreement_status: '확정', can_plan: true, date: DEMO_DATE, time: '19:00',
   place: '스타벅스 판교알파돔타워점', route_status: '조회 성공', travel_minutes: 24,
   early_arrival_minutes: 5, departure_time: '18:31', departure_day_offset: 0,
+  demo_now: '18:43',
   taxi_option: { driving_seconds: 660, fare_won: 7800, pickup_wait_minutes: 5 },
   route_options: [
     { travel_minutes: 24, fare_won: 1600, summary: '대중교통 A · 가상 경로', steps: [{ mode: 'subway', line: '예시 A선', from: '죽전역', to: '예시 환승역', minutes: 9 }, { mode: 'subway', line: '예시 B선', from: '예시 환승역', to: '판교역', minutes: 10 }, { mode: 'walk', line: '', from: '판교역', to: '약속 장소', minutes: 5 }] },
@@ -194,4 +195,24 @@ export function compareDeparture(original, latest, checkedAt) {
   const recommended = routes[0].lateMinutes === 0 ? routes[0]
     : routes.reduce((fastest, route) => route.arrival < fastest.arrival ? route : fastest);
   return { status: 'available', routes, recommended, preferredArrival };
+}
+
+export function evaluateOverdueDeparture(original, latest, checkedAt, includeTaxi = false) {
+  if (!original || !Number.isFinite(checkedAt)) return { status: 'invalid_time' };
+  const deadline = parseKoreanTime(original.date, original.time);
+  const departureAt = getDepartureTimestamp(original);
+  if (!Number.isFinite(deadline) || !Number.isFinite(departureAt) || departureAt > deadline) {
+    return { status: 'invalid_time' };
+  }
+  if (checkedAt <= departureAt) return { status: 'not_due', departureAt, deadline };
+  if (!latest) return { status: 'no_route' };
+
+  const comparison = compareDeparture(original, latest, checkedAt);
+  if (comparison.status !== 'available') return comparison;
+
+  const fastest = comparison.routes.reduce((best, route) => route.arrival < best.arrival ? route : best);
+  const transit = { ...fastest, mode: 'transit' };
+  const quote = includeTaxi === true ? forecastTaxi(latest.taxi_option, original.date, original.time, checkedAt) : null;
+  const taxi = quote && quote.arrival < transit.arrival ? { ...quote, mode: 'taxi' } : null;
+  return { status: 'available', transit, taxi, route: taxi ?? transit, departureAt, deadline };
 }

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=travel-compare-1">
-  <script type="module" src="./app.js?v=travel-compare-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=private-departure-1">
+  <script type="module" src="./app.js?v=private-departure-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -20,7 +20,10 @@
       <p class="preview-help">공개 예시 대화와 가상 이동 시간으로 출발 계획과 지각 판단을 체험해요.</p>
       <details class="intro-credit">
         <summary>서비스 정보</summary>
-        <p>대중교통 데이터 제공 <a class="transit-credit" href="https://www.odsay.com/" target="_blank" rel="noopener noreferrer">powered by www.ODsay.com</a></p>
+        <div>
+          <p>대중교통 데이터 제공 <a class="transit-credit" href="https://www.odsay.com/" target="_blank" rel="noopener noreferrer">powered by www.ODsay.com</a></p>
+          <p id="plan-storage-note" hidden>다시 열 때 이어 볼 수 있도록 같은 브라우저에 출발 계획과 확인에 사용한 대화를 저장해요. 약속 2시간 뒤부터는 복원하지 않아요.</p>
+        </div>
       </details>
     </div>
     <div class="workspace">
@@ -47,7 +50,11 @@
           </button>
           <div id="mobile-plan-details" inert></div>
         </div>
-        <div id="messages" class="messages" role="log" aria-label="단톡방 메시지"></div>
+        <div id="chat-thread" class="chat-thread">
+          <div id="restored-appointment" class="restored-appointment" hidden></div>
+          <div id="messages" class="messages" role="log" aria-label="단톡방 메시지"></div>
+          <section id="private-departure-message" class="private-departure-message" aria-label="나만 보는 MeetCue 메시지" aria-live="polite" hidden></section>
+        </div>
         <form id="message-form" class="message-form">
           <label class="sr-only" for="sender">보내는 사람</label>
           <select id="sender"><option>윤정</option><option>민지</option></select>
