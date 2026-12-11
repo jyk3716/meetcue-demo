@@ -1,6 +1,6 @@
 import {
-  compareDeparture, createAgentInput, createTranscript, DEMO_DATE, DEMO_MESSAGES, DEMO_ORIGIN, DEMO_PLAN, DEMO_REFERENCE_DATE,
-  describeTransitSteps, evaluateOverdueDeparture, findPlannedTransitOption, forecastTaxi, formatKoreanTime, getCurrentOrigin,
+  createAgentInput, createTranscript, DEMO_MESSAGES, DEMO_ORIGIN, DEMO_PLAN, DEMO_REFERENCE_DATE,
+  describeTransitSteps, evaluateOverdueDeparture, findPlannedTransitOption, formatKoreanTime, getCurrentOrigin,
   getDepartureTimestamp, isValidOrigin, mayChangeAppointment, parseKoreanTime,
 } from './meetcue.js?v=private-departure-1';
 
@@ -34,11 +34,10 @@ let privateBusy = false;
 
 const elements = Object.fromEntries([
   'mode', 'messages', 'message-form', 'message', 'sender', 'reset-example', 'chat-plan-notice', 'origin-name', 'origin-detail', 'locate',
-  'chat-thread', 'restored-appointment', 'private-departure-message', 'plan-storage-note',
+  'chat-thread', 'restored-appointment', 'private-departure-message', 'plan-storage-note', 'composer-feedback', 'demo-time-control', 'demo-time',
   'demo-origin', 'saved-origin', 'save-origin', 'forget-origin', 'location-status', 'plan-button',
   'result', 'reminder', 'reminder-toggle', 'reminder-feedback',
-  'recheck', 'recheck-availability', 'recheck-current', 'recheck-saved', 'recheck-demo',
-  'recheck-time', 'recheck-replay', 'recheck-feedback', 'recheck-result', 'copy-area', 'copy', 'copy-status',
+  'copy-area', 'copy', 'copy-status',
   'mobile-plan', 'mobile-plan-toggle', 'mobile-plan-departure', 'mobile-plan-meeting', 'mobile-plan-details',
 ].map((id) => [id, document.getElementById(id)]));
 const workspace = document.querySelector('.workspace');
@@ -194,10 +193,6 @@ function resetPlan() {
   elements.result.replaceChildren();
   clearReminder();
   elements.reminder.hidden = true;
-  elements.recheck.hidden = true;
-  elements['recheck-result'].hidden = true;
-  elements['recheck-result'].replaceChildren();
-  elements['recheck-feedback'].textContent = '';
   elements['copy-status'].textContent = '';
   setPlanBusy(false);
   updateMobilePlan();
@@ -249,7 +244,6 @@ function updateOrigin() {
   elements['demo-origin'].hidden = selectedOrigin === DEMO_ORIGIN;
   elements['save-origin'].hidden = selectedOrigin.source !== 'current_location' || !isValidOrigin(selectedOrigin);
   elements['forget-origin'].hidden = !savedOrigin;
-  elements['recheck-saved'].hidden = activePlan?.mode !== 'live' || !savedOrigin;
 }
 
 function selectOrigin(origin, feedback = '') {
@@ -328,31 +322,15 @@ async function requestPlan(transcript, origin) {
   throw new Error("이 시연은 기본 예시 대화로 진행해요. 예시 다시 시작을 눌러 다시 체험해 주세요.");
 }
 
-function setRecheckBusy(busy) {
-  for (const id of ['recheck-current', 'recheck-saved', 'recheck-time', 'recheck-replay']) elements[id].disabled = busy;
-}
-
-function showRecheck() {
-  const actualLookup = activePlan.mode === 'live';
-  elements.recheck.hidden = false;
-  elements['recheck-availability'].hidden = actualLookup;
-  elements['recheck-current'].hidden = !actualLookup;
-  elements['recheck-saved'].hidden = !actualLookup || !savedOrigin;
-  elements['recheck-demo'].hidden = !isDemoScenario(activePlan.transcript, activePlan.origin);
-  setRecheckBusy(false);
-}
-
 function applyPlan(data, transcript, origin) {
   renderPlan(data.plan, data.restored ? 'restored' : data.mode);
   if (data.plan.can_plan === false || isCancelledPlan(data.plan) || !data.plan.departure_time
       || data.plan.route_status !== '조회 성공' || !Number.isFinite(parseKoreanTime(data.plan.date, data.plan.time))) return;
 
   const originKind = data.originKind ?? (origin === DEMO_ORIGIN ? 'demo' : origin.source);
-  activePlan = { ...data, transcript, origin, originKind,
-    manualRecheckPending: false };
+  activePlan = { ...data, transcript, origin, originKind };
   persistPlan(activePlan);
   elements.reminder.hidden = data.mode !== 'live' || !Number.isFinite(getDepartureTimestamp(data.plan));
-  showRecheck();
 }
 
 function sameAppointment(plan, previous) {
@@ -391,7 +369,8 @@ async function loadPlan(transcript, origin, previous = null) {
       elements['chat-plan-notice'].textContent = activePlan ? '약속이 바뀌어 새 출발 계획을 만들었어요.'
         : '확인할 약속 정보가 있어요. 출발 계획에서 확인해 주세요.';
     }
-    void checkPrivateDeparture();
+    if (data.mode === 'preview') updatePreviewNotice();
+    else void checkPrivateDeparture();
   } catch (error) {
     if (requestRevision !== revision) return;
     elements.result.textContent = error.message;
@@ -422,23 +401,6 @@ function checkPlanAfterMessage(text) {
   } else if (webModeKnown && !live) {
     elements['chat-plan-notice'].textContent = '예시의 약속 정보가 달라질 수 있어요. 예시 다시 시작을 눌러 다시 체험해 주세요.';
   }
-}
-
-function renderTaxiOption(result, original, option, checkedAt, mode) {
-  const panel = addText(result, 'taxi-option', '', 'section');
-  addText(panel, '', mode === 'preview' ? '택시 대안 · 시연 예시' : '택시 대안', 'h4');
-  const taxi = forecastTaxi(option, original.date, original.time, checkedAt);
-  if (!taxi) {
-    addText(panel, 'feedback', '택시 예상 시간과 요금을 확인하지 못했어요.');
-    return;
-  }
-
-  const arrival = formatKoreanTime(taxi.arrival, original.date);
-  const fare = taxi.fareWon.toLocaleString('ko-KR');
-  addText(panel, '', `${arrival} 도착 예상 · 예상 요금 ${fare}원`);
-  const timing = taxi.lateMinutes ? `약속보다 ${taxi.lateMinutes}분 늦을 것으로 예상돼요.` : '약속 시간 내 도착이 예상돼요.';
-  addText(panel, 'feedback', `운행 ${taxi.drivingMinutes}분 · 승차 대기 ${taxi.pickupWaitMinutes}분 가정. ${timing}`);
-  addLateDraftButton(panel, '택시', taxi, original.date);
 }
 
 function showPrivateMessage(context, checkedAt, source = '') {
@@ -486,6 +448,7 @@ function privateUnavailable(context, text) {
 function renderPrivateComparison(context, latest, checkedAt, source) {
   const assessment = evaluateOverdueDeparture(context.plan, latest.plan, checkedAt, true);
   if (assessment.status === 'not_due') {
+    context.privateResult = null;
     elements['private-departure-message'].hidden = true;
     return;
   }
@@ -515,11 +478,11 @@ function renderPrivateComparison(context, latest, checkedAt, source) {
   const lines = [...new Set(steps.filter((step) => ['subway', 'bus'].includes(step?.mode))
     .map(({ line }) => typeof line === 'string' ? line.trim().replace(/^수도권\s+/, '') : '').filter(Boolean))];
   if (lines.length) addText(message, 'private-message-route', lines.join(' → '));
+  addLateDraftButton(message, '대중교통', transit, context.plan.date);
   const details = addText(message, 'private-message-details', '', 'details');
   addText(details, '', '승하차·운행 정보 보기', 'summary');
   renderTransitDetails(details, transit);
   addScheduleReference(details);
-  addLateDraftButton(details, '대중교통', transit, context.plan.date);
 
   if (taxi) {
     const option = addText(message, 'private-message-taxi', '', 'div');
@@ -534,8 +497,7 @@ function renderPrivateComparison(context, latest, checkedAt, source) {
     link.rel = 'noopener noreferrer';
     addLateDraftButton(option, '택시', taxi, context.plan.date);
   }
-  const credit = addText(message, 'private-message-credit', '', 'p');
-  credit.append(transitCredit.cloneNode(true));
+
   if (context.mode === 'live') addPrivateActions(message);
   showPrivateMessageInView(message);
 }
@@ -551,7 +513,7 @@ async function knownCurrentOrigin() {
 
 async function checkPrivateDeparture(manualOrigin = null) {
   const context = activePlan;
-  if (context?.mode !== 'live' || privateBusy || context.manualRecheckPending || document.visibilityState !== 'visible') return;
+  if (context?.mode !== 'live' || privateBusy || document.visibilityState !== 'visible') return;
   const now = Date.now();
   const departure = getDepartureTimestamp(context.plan);
   if (!Number.isFinite(departure) || now <= departure || now > parseKoreanTime(context.plan.date, context.plan.time) + storageGraceMs) return;
@@ -589,21 +551,21 @@ async function checkPrivateDeparture(manualOrigin = null) {
   }
 }
 
-function addLateDraftButton(parent, mode, route, meetingDate, label = mode) {
+function addLateDraftButton(parent, mode, route, meetingDate) {
   if (!route.lateMinutes) return;
   const eta = formatKoreanTime(route.arrival, meetingDate);
   const transport = mode === '택시' ? '택시로' : '대중교통으로';
   const draft = `미안해, ${transport} 지금 출발하면 ${eta}쯤 도착할 것 같아. 약속 시간보다 약 ${route.lateMinutes}분 늦을 것 같아.`;
   const notify = addText(parent, 'outline-button late-action', `${mode} 지각 알리기`, 'button');
   notify.type = 'button';
-  notify.setAttribute('aria-label', `${label} 지각 알리기 · 예상 ${eta} 도착`);
+  notify.setAttribute('aria-label', `${mode} 지각 알리기 · 예상 ${eta} 도착`);
   notify.addEventListener('click', () => {
     const input = elements.message;
     let current = input.value.trimEnd();
     if (pendingLateDraft && current.endsWith(pendingLateDraft)) current = current.slice(0, -pendingLateDraft.length).trimEnd();
     const next = [current, draft].filter(Boolean).join(' ');
     if (input.maxLength >= 0 && next.length > input.maxLength) {
-      elements['recheck-feedback'].textContent = '입력 중인 메시지가 길어요. 문구를 줄인 뒤 다시 눌러 주세요.';
+      elements['composer-feedback'].textContent = '입력 중인 메시지가 길어요. 문구를 줄인 뒤 다시 눌러 주세요.';
       return;
     }
     pendingLateDraft = draft;
@@ -612,90 +574,8 @@ function addLateDraftButton(parent, mode, route, meetingDate, label = mode) {
     input.value = next;
     input.focus();
     input.setSelectionRange(next.length, next.length);
-    elements['recheck-feedback'].textContent = '';
+    elements['composer-feedback'].textContent = '초안을 넣었어요. 내용을 확인하고 보내세요.';
   });
-}
-
-function renderRecheck(context, latest, origin, checkedAt, replay, showTaxi) {
-  const result = elements['recheck-result'];
-  result.replaceChildren();
-  result.hidden = false;
-  const comparison = compareDeparture(context.plan, latest.plan, checkedAt);
-  if (comparison.status !== 'available') {
-    const messages = {
-      invalid_time: '약속 날짜와 확인 시각을 읽을 수 없어요.',
-      clarification: '약속 시간과 장소를 다시 확인해 주세요.',
-      changed_appointment: '다시 확인한 약속의 시간 또는 장소가 기존 계획과 달라요. 대화를 확인해 주세요.',
-      no_route: '조회된 경로의 도착 시각을 계산할 수 없어요.',
-    };
-    addText(result, '', comparison.message || messages[comparison.status]);
-    if (comparison.status === 'no_route' && showTaxi) renderTaxiOption(result, context.plan, latest.plan.taxi_option, checkedAt, latest.mode);
-    return;
-  }
-
-  const { routes, recommended, preferredArrival } = comparison;
-  const clock = (timestamp) => formatKoreanTime(timestamp, context.plan.date);
-  const time = clock(Math.floor(checkedAt / 60000) * 60000);
-  const source = latest.mode === 'preview' ? '가상 경로 예시' : replay ? '직전 운영 조회 결과' : '운영 경로 조회';
-  addText(result, 'feedback', `${origin.label} · ${replay ? '시연 ' : '조회 '}${time} 기준 · ${source}`);
-  const headline = recommended.lateMinutes > 0 ? `조회된 대중교통으로는 최소 ${recommended.lateMinutes}분 지각 예상`
-    : recommended.meetsBuffer ? '대중교통으로 도착 여유를 지킬 수 있어요' : '대중교통으로 약속 시간까지 도착할 수 있어요';
-  addText(result, '', headline, 'h4');
-  if (preferredArrival !== null && !recommended.meetsBuffer && !recommended.lateMinutes) {
-    addText(result, 'feedback', `${clock(preferredArrival)} 도착 목표를 넘기지만, ${context.plan.time} 약속 시간에는 맞아요.`);
-  }
-  if (showTaxi) renderTaxiOption(result, context.plan, latest.plan.taxi_option, checkedAt, latest.mode);
-
-  const list = addText(result, 'route-options', '', 'ul');
-  for (const [index, route] of routes.entries()) {
-    const row = addText(list, route === recommended ? 'recommended' : '', '', 'li');
-    const cost = Number.isSafeInteger(route.fare_won) && route.fare_won >= 0 ? ` · ${route.fare_won.toLocaleString('ko-KR')}원` : '';
-    addText(row, '', `${route === recommended ? '추천 · ' : ''}${clock(route.arrival)} 도착 예상 · ${route.travel_minutes}분${cost}`, 'strong');
-    renderTransitDetails(row, route);
-    if (route.lateMinutes) addText(row, '', `${route.lateMinutes}분 지각 예상`, 'small');
-    addLateDraftButton(row, '대중교통', route, context.plan.date, `대중교통 ${index + 1}번 경로`);
-  }
-  addScheduleReference(result);
-
-}
-
-async function recheck(getOrigin, replayTime = null) {
-  const context = activePlan;
-  if (!context) return;
-  const replay = replayTime !== null;
-  const includeTaxi = !replay && context.mode === 'live';
-  if (includeTaxi && privateBusy) {
-    elements['recheck-feedback'].textContent = '채팅에서 도착 가능성을 확인 중이에요.';
-    return;
-  }
-  context.manualRecheckPending = true;
-  setRecheckBusy(true);
-  elements['recheck-result'].hidden = true;
-  elements['recheck-feedback'].textContent = '도착 가능성을 확인 중이에요…';
-  try {
-    const origin = await getOrigin();
-    if (activePlan !== context) return;
-    const latest = replay ? context : await requestPlan(context.transcript, origin, includeTaxi);
-    if (activePlan !== context) return;
-    const checkedAt = replay ? parseKoreanTime(context.plan.date ?? DEMO_DATE, replayTime) : Date.now();
-    elements['recheck-feedback'].textContent = '';
-    const showTaxi = includeTaxi || (replay && Boolean(latest.plan.taxi_option));
-    renderRecheck(context, latest, origin, checkedAt, replay, showTaxi);
-    if (context.mode === 'preview' || !replay) {
-      const overdue = checkedAt > getDepartureTimestamp(context.plan);
-      if (overdue && context.mode === 'live') checkedAppointments.add(appointmentId(context.plan));
-      const source = context.mode === 'preview' ? '예상 경로' : origin.label;
-      renderPrivateComparison(context, latest, checkedAt, source);
-    }
-    if (!mobilePlanDetails.inert && activePlan === context) elements['recheck-result'].firstElementChild?.scrollIntoView({ block: 'nearest' });
-  } catch (error) {
-    if (activePlan === context) elements['recheck-feedback'].textContent = error.message;
-  } finally {
-    if (activePlan === context) {
-      context.manualRecheckPending = false;
-      setRecheckBusy(false);
-    }
-  }
 }
 
 for (const message of messages) appendMessage(message);
@@ -730,6 +610,7 @@ elements['message-form'].addEventListener('submit', (event) => {
   messages.push(message);
   appendMessage(message);
   elements.message.value = '';
+  elements['composer-feedback'].textContent = '';
   pendingLateDraft = '';
   checkPlanAfterMessage(text);
   elements.message.focus();
@@ -742,6 +623,7 @@ elements['reset-example'].addEventListener('click', () => {
   elements.messages.replaceChildren();
   for (const message of messages) appendMessage(message);
   elements.message.value = '';
+  elements['composer-feedback'].textContent = '';
   elements.sender.value = '윤정';
   pendingLateDraft = '';
   selectOrigin(DEMO_ORIGIN);
@@ -770,7 +652,10 @@ elements.locate.addEventListener('click', async () => {
   }
 });
 
-elements['demo-origin'].addEventListener('click', () => selectOrigin(DEMO_ORIGIN));
+elements['demo-origin'].addEventListener('click', () => {
+  selectOrigin(DEMO_ORIGIN);
+  updatePreviewNotice();
+});
 elements['saved-origin'].addEventListener('click', () => selectOrigin(savedOrigin));
 elements['save-origin'].addEventListener('click', () => {
   if (selectedOrigin.source !== 'current_location') return;
@@ -828,12 +713,8 @@ window.addEventListener('pageshow', () => {
   void checkPrivateDeparture();
 });
 
-elements['recheck-current'].addEventListener('click', () => recheck(() => getCurrentOrigin(navigator.geolocation)));
-elements['recheck-saved'].addEventListener('click', () => recheck(() => savedOrigin));
-elements['recheck-demo'].addEventListener('submit', (event) => {
-  event.preventDefault();
-  recheck(() => DEMO_ORIGIN, elements['recheck-time'].value);
-});
+elements['demo-time'].addEventListener('input', updatePreviewNotice);
+elements['demo-time'].addEventListener('change', updatePreviewNotice);
 
 elements.copy.addEventListener('click', async () => {
   try {
@@ -845,11 +726,21 @@ elements.copy.addEventListener('click', async () => {
 });
 
 function startPreviewNotice() {
-  if (live || !webModeKnown || !isDemoScenario(currentTranscript(), selectedOrigin)) return;
-  const checkedAt = parseKoreanTime(DEMO_PLAN.date, DEMO_PLAN.demo_now);
-  if (!Number.isFinite(checkedAt)) return;
-  applyPlan({ mode: 'preview', plan: DEMO_PLAN }, currentTranscript(), DEMO_ORIGIN);
-  elements['recheck-time'].value = DEMO_PLAN.demo_now;
+  elements['demo-time'].value = DEMO_PLAN.demo_now ?? '18:39';
+  updatePreviewNotice();
+}
+
+function updatePreviewNotice() {
+  const transcript = currentTranscript();
+  if (live || !webModeKnown || !isDemoScenario(transcript, selectedOrigin)) return;
+  const checkedAt = parseKoreanTime(DEMO_PLAN.date, elements['demo-time'].value);
+  const message = elements['private-departure-message'];
+  if (!Number.isFinite(checkedAt)) {
+    message.hidden = true;
+    return;
+  }
+  if (!activePlan) applyPlan({ mode: 'preview', plan: DEMO_PLAN }, transcript, DEMO_ORIGIN);
+  if (activePlan?.mode !== 'preview' || (!message.hidden && activePlan.privateResult?.checkedAt === checkedAt)) return;
   renderPrivateComparison(activePlan, activePlan, checkedAt, '예상 경로');
 }
 
@@ -880,6 +771,7 @@ function setWebMode(operating) {
   elements.mode.textContent = live ? '운영 모드' : '예시 시연';
   elements['copy-area'].hidden = live;
   elements['reset-example'].hidden = live;
+  elements['demo-time-control'].hidden = live;
   elements['plan-storage-note'].hidden = !live;
   updateMobilePlan();
   if (live) restoreLivePlan();
