@@ -35,6 +35,7 @@ let privateBusy = false;
 const elements = Object.fromEntries([
   'mode', 'messages', 'message-form', 'message', 'sender', 'reset-example', 'chat-plan-notice', 'origin-name', 'origin-detail', 'locate',
   'chat-thread', 'restored-appointment', 'private-departure-message', 'plan-storage-note', 'composer-feedback', 'demo-time-control', 'demo-time',
+  'demo-time-earlier', 'demo-time-later',
   'demo-origin', 'saved-origin', 'save-origin', 'forget-origin', 'location-status', 'plan-button',
   'result', 'reminder', 'reminder-toggle', 'reminder-feedback',
   'copy-area', 'copy', 'copy-status',
@@ -713,6 +714,11 @@ window.addEventListener('pageshow', () => {
   void checkPrivateDeparture();
 });
 
+const demoTimeStep = 5 * 60_000;
+const demoDayLength = 24 * 60 * 60_000;
+
+elements['demo-time-earlier'].addEventListener('click', () => stepPreviewTime(-demoTimeStep));
+elements['demo-time-later'].addEventListener('click', () => stepPreviewTime(demoTimeStep));
 elements['demo-time'].addEventListener('input', updatePreviewNotice);
 elements['demo-time'].addEventListener('change', updatePreviewNotice);
 
@@ -730,10 +736,21 @@ function startPreviewNotice() {
   updatePreviewNotice();
 }
 
+function stepPreviewTime(offset) {
+  elements['demo-time'].valueAsNumber += offset;
+  updatePreviewNotice();
+}
+
 function updatePreviewNotice() {
+  const time = elements['demo-time'];
+  const milliseconds = time.valueAsNumber;
+  const hasTime = Number.isFinite(milliseconds);
+  elements['demo-time-earlier'].disabled = !hasTime || milliseconds < demoTimeStep;
+  elements['demo-time-later'].disabled = !hasTime || milliseconds >= demoDayLength - demoTimeStep;
+
   const transcript = currentTranscript();
   if (live || !webModeKnown || !isDemoScenario(transcript, selectedOrigin)) return;
-  const checkedAt = parseKoreanTime(DEMO_PLAN.date, elements['demo-time'].value);
+  const checkedAt = parseKoreanTime(DEMO_PLAN.date, time.value);
   const message = elements['private-departure-message'];
   if (!Number.isFinite(checkedAt)) {
     message.hidden = true;

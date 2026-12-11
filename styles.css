@@ -8,6 +8,7 @@
   --line: #d9e4e8;
   --accent: #086651;
   --soft: #e5f5ed;
+  --incoming-bubble: #eaf0f3;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -48,11 +49,24 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .chat { display: flex; min-height: 390px; flex-direction: column; }
 .chat > .panel-header { flex-wrap: wrap; }
 .chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
-.demo-time-control { display: inline-flex; align-items: center; }
-.demo-time-control input {
-  width: 7.5rem; min-width: 0; min-height: 33px; padding: 4px 5px;
-  border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink);
+.demo-time-control {
+  display: inline-flex; align-items: stretch; min-height: 36px; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 7px; background: #fff;
 }
+.demo-time-control input {
+  width: 86px; min-width: 0; padding: 3px; border: 0; background: transparent; color: var(--ink);
+}
+.demo-time-control input::-webkit-calendar-picker-indicator { display: none; }
+.demo-time-control input::-webkit-datetime-edit { padding: 0; }
+.demo-time-step {
+  min-width: 24px; padding: 0; border: 0;
+  color: var(--ink); background: var(--incoming-bubble); font-size: 12px; font-weight: 750;
+}
+.demo-time-step:first-child { border-right: 1px solid var(--line); }
+.demo-time-step:last-of-type { border-left: 1px solid var(--line); }
+.demo-time-step:hover:not(:disabled) { background: #dfe8ec; }
+.demo-time-step:disabled { cursor: default; }
+.demo-time-control :is(button, input):focus-visible { outline-offset: -3px; }
 .chat-plan-notice:not(:empty) {
   flex-shrink: 0; margin: 10px 14px 0; padding: 9px 12px; border: 1px solid #bbd7cf; border-radius: 8px;
   background: var(--soft); color: var(--ink); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
@@ -67,7 +81,7 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .message { display: grid; align-self: start; gap: 6px; max-width: 86%; }
 .message.own { align-self: end; justify-items: end; }
 .message-name { color: var(--muted); font-size: 12px; font-weight: 700; }
-.bubble { padding: 10px 13px; border-radius: 4px 13px 13px 13px; background: #eaf0f3; line-height: 1.55; overflow-wrap: anywhere; font-size: 14px; }
+.bubble { padding: 10px 13px; border-radius: 4px 13px 13px 13px; background: var(--incoming-bubble); line-height: 1.55; overflow-wrap: anywhere; font-size: 14px; }
 .own .bubble { border-radius: 13px 4px 13px 13px; background: var(--soft); }
 .private-departure-message {
   flex-shrink: 0; width: min(100%, 420px); padding: 12px 13px; border-radius: 4px 13px 13px 13px;
@@ -152,7 +166,7 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
   .chat > .panel-header h2 { font-size: 16px; white-space: nowrap; }
   .chat-actions { flex-wrap: nowrap; gap: 10px; }
   .chat-actions:not(:has(> :is(.demo-time-control, #reset-example):not([hidden]))) { display: none; }
-  .demo-time-control input { min-height: 36px; padding: 3px; font-size: 16px; }
+  .demo-time-control input { font-size: 16px; }
   .chat-actions .text-button { padding-inline: 0; white-space: nowrap; font-size: 12px; }
 
   .intro {
@@ -234,8 +248,9 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 
 }
 
-@media (max-width: 352px) {
-  .chat > .panel-header { padding-right: calc(40px + max(16px, env(safe-area-inset-right, 0px))); }
+@media (max-width: 366px) {
+  .chat > .panel-header { gap: 8px; padding-right: calc(36px + max(16px, env(safe-area-inset-right, 0px))); }
+  .chat-actions { gap: 8px; }
   .intro-credit summary { display: grid; place-items: center; width: 28px; padding: 0; font-size: 0; }
   .intro-credit summary::before { content: "ⓘ"; font-size: 17px; }
 }
@@ -245,7 +260,9 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
     padding-right: calc(36px + max(10px, env(safe-area-inset-right, 0px)));
     padding-left: max(10px, env(safe-area-inset-left, 0px));
   }
-  .chat-actions { gap: 6px; }
+  .chat > .panel-header > div:first-child { min-width: 0; }
+  .chat > .panel-header h2 { overflow: hidden; text-overflow: ellipsis; }
+  .chat-actions { flex: none; gap: 6px; }
   .intro { right: max(10px, env(safe-area-inset-right, 0px)); }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
