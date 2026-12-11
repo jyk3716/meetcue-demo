@@ -457,8 +457,11 @@ function showPrivateMessage(context, checkedAt, source = '') {
 }
 
 function showPrivateMessageInView(message) {
-  const thread = elements['chat-thread'];
-  thread.scrollTop += message.getBoundingClientRect().top - thread.getBoundingClientRect().top - 12;
+  window.requestAnimationFrame(() => {
+    if (message.hidden) return;
+    const thread = elements['chat-thread'];
+    thread.scrollTop += message.getBoundingClientRect().top - thread.getBoundingClientRect().top - 12;
+  });
 }
 
 function addPrivateActions(message) {
@@ -712,6 +715,8 @@ function placeDeparturePanel({ matches }) {
   setMobilePlanExpanded(false);
   const container = matches ? mobilePlanDetails : workspace;
   if (departurePanel.parentElement !== container) container.append(departurePanel);
+  const privateMessage = elements['private-departure-message'];
+  if (!privateMessage.hidden) showPrivateMessageInView(privateMessage);
 }
 
 placeDeparturePanel(mobileLayout);
@@ -794,6 +799,11 @@ elements['forget-origin'].addEventListener('click', () => {
 });
 
 elements['plan-button'].addEventListener('click', () => {
+  if (!isValidOrigin(selectedOrigin)) {
+    elements['location-status'].textContent = '출발지를 먼저 선택해 주세요. 현재 위치 사용을 누르면 위치를 확인할 수 있어요.';
+    elements.locate.focus();
+    return;
+  }
   resetPlan();
   void loadPlan(currentTranscript(), selectedOrigin);
 });
@@ -812,7 +822,11 @@ elements['reminder-toggle'].addEventListener('click', () => {
 document.addEventListener('visibilitychange', checkReminder);
 document.addEventListener('visibilitychange', () => checkPrivateDeparture());
 window.addEventListener('focus', () => checkPrivateDeparture());
-window.addEventListener('pageshow', () => checkPrivateDeparture());
+window.addEventListener('pageshow', () => {
+  const privateMessage = elements['private-departure-message'];
+  if (!privateMessage.hidden) showPrivateMessageInView(privateMessage);
+  void checkPrivateDeparture();
+});
 
 elements['recheck-current'].addEventListener('click', () => recheck(() => getCurrentOrigin(navigator.geolocation)));
 elements['recheck-saved'].addEventListener('click', () => recheck(() => savedOrigin));
