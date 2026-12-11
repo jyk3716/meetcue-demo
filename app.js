@@ -750,13 +750,46 @@ function setRoomMenuOpen(open) {
   roomToggle.setAttribute('aria-expanded', String(open));
 }
 
+function isTimeCheckRoom() {
+  return new URLSearchParams(window.location.search).get('example') === 'time-check';
+}
+
+function updateRoomHeader() {
+  const name = timeCheckExample ? '하린' : '민지';
+  roomToggle.textContent = timeCheckExample ? '광교 약속' : '판교 약속';
+  elements['chat-room-members'].textContent = `${name}, 윤정`;
+  const participant = elements.sender.options[1];
+  participant.textContent = participant.value = name;
+  elements['demo-time-control'].hidden = timeCheckExample;
+  const activeLink = timeCheckExample ? elements['time-check-room-link'] : elements['pangyo-room-link'];
+  roomList.querySelector('[aria-current="page"]')?.removeAttribute('aria-current');
+  activeLink.setAttribute('aria-current', 'page');
+}
+
+function syncPreviewRoom() {
+  if (live || !webModeKnown) return;
+  const nextRoom = isTimeCheckRoom();
+  if (nextRoom === timeCheckExample) return;
+  timeCheckExample = nextRoom;
+  updateRoomHeader();
+  resetExample();
+}
+
 roomToggle.addEventListener('click', () => setRoomMenuOpen(roomList.hidden));
 roomList.addEventListener('click', (event) => {
-  if (event.target.closest('[aria-current="page"]')) {
-    event.preventDefault();
-    roomToggle.focus();
-  }
+  const link = event.target.closest('a');
+  if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
   setRoomMenuOpen(false);
+  if (!link.hasAttribute('aria-current')) {
+    window.history.pushState(null, '', link.href);
+    syncPreviewRoom();
+  }
+  roomToggle.focus({ preventScroll: true });
+});
+window.addEventListener('popstate', () => {
+  setRoomMenuOpen(false);
+  syncPreviewRoom();
 });
 document.addEventListener('click', (event) => {
   if (!roomList.hidden && !roomToggle.contains(event.target) && !roomList.contains(event.target)) setRoomMenuOpen(false);
@@ -788,7 +821,7 @@ function resetExampleMessages() {
   for (const message of messages) appendMessage(message);
 }
 
-elements['reset-example'].addEventListener('click', () => {
+function resetExample() {
   restoredTranscript = '';
   confirmedTimeAnswer = '';
   elements['restored-appointment'].hidden = true;
@@ -800,7 +833,9 @@ elements['reset-example'].addEventListener('click', () => {
   selectOrigin(DEMO_ORIGIN);
   setMobilePlanExpanded(false);
   startPreviewNotice();
-});
+}
+
+elements['reset-example'].addEventListener('click', resetExample);
 
 elements.locate.addEventListener('click', async () => {
   if (locating) return;
@@ -970,19 +1005,10 @@ function restoreLivePlan() {
 function setWebMode(operating) {
   live = operating;
   webModeKnown = true;
-  timeCheckExample = !live && new URLSearchParams(window.location.search).get('example') === 'time-check';
+  timeCheckExample = !live && isTimeCheckRoom();
   elements['chat-room-name'].hidden = !live;
   roomToggle.hidden = live;
-  if (!live) {
-    const currentRoom = timeCheckExample ? elements['time-check-room-link'] : elements['pangyo-room-link'];
-    currentRoom.setAttribute('aria-current', 'page');
-    if (timeCheckExample) {
-      roomToggle.textContent = '광교 약속';
-      elements['chat-room-members'].textContent = '하린, 윤정';
-      const participant = elements.sender.options[1];
-      participant.textContent = participant.value = '하린';
-    }
-  }
+  if (!live) updateRoomHeader();
   elements.mode.textContent = live ? '운영 모드' : '예시 시연';
   elements['copy-area'].hidden = live;
   elements['reset-example'].hidden = live;
