@@ -9,6 +9,7 @@ const sessionId = crypto.randomUUID();
 let savedOrigin = null;
 let selectedOrigin = savedOrigin ?? DEMO_ORIGIN;
 let live = false;
+let webModeKnown = false;
 let locating = false;
 let revision = 0;
 let activePlan = null;
@@ -21,7 +22,11 @@ const elements = Object.fromEntries([
   'result', 'reminder', 'reminder-toggle', 'reminder-feedback',
   'recheck', 'recheck-availability', 'recheck-current', 'recheck-saved', 'recheck-taxi-label', 'recheck-taxi', 'recheck-demo',
   'recheck-time', 'recheck-replay', 'recheck-feedback', 'recheck-result', 'copy-area', 'copy', 'copy-status',
+  'mobile-plan-toggle', 'mobile-plan-departure', 'mobile-plan-meeting', 'mobile-plan-close', 'mobile-plan-dialog',
 ].map((id) => [id, document.getElementById(id)]));
+const workspace = document.querySelector('.workspace');
+const departurePanel = workspace.querySelector('.departure');
+const planDialog = elements['mobile-plan-dialog'];
 
 function readSavedOrigin() {
   try {
@@ -43,6 +48,7 @@ function addText(parent, className, text, tag = 'p') {
 function appendMessage({ sender, text }) {
   const item = document.createElement('div');
   item.className = sender === '윤정' ? 'message own' : 'message';
+  item.dataset.avatar = sender.slice(0, 1);
   addText(item, 'message-name', sender);
   addText(item, 'bubble', text);
   elements.messages.append(item);
@@ -59,6 +65,22 @@ function isDemoScenario(transcript, origin) {
   return transcript === createTranscript(DEMO_MESSAGES, DEMO_DATE) && origin === DEMO_ORIGIN;
 }
 
+function updateMobilePlan(plan) {
+  if (!plan && webModeKnown && !live && isDemoScenario(currentTranscript(), selectedOrigin)) plan = DEMO_PLAN;
+  const departure = elements['mobile-plan-departure'];
+  const meeting = elements['mobile-plan-meeting'];
+  if (plan?.route_status === '조회 성공' && plan.departure_time && plan.time) {
+    const previousDay = plan.departure_day_offset === -1 ? '전날 ' : '';
+    departure.textContent = `${previousDay}${plan.departure_time} 출발`;
+    meeting.textContent = `${plan.time} 약속`;
+    meeting.hidden = false;
+  } else {
+    departure.textContent = '출발 계획 보기';
+    meeting.textContent = '';
+    meeting.hidden = true;
+  }
+}
+
 function resetPlan() {
   revision += 1;
   activePlan = null;
@@ -72,6 +94,7 @@ function resetPlan() {
   elements['recheck-result'].replaceChildren();
   elements['recheck-feedback'].textContent = '';
   elements['copy-status'].textContent = '';
+  updateMobilePlan();
 }
 
 function clearReminder() {
@@ -122,6 +145,7 @@ function renderPlan(plan, mode) {
   result.replaceChildren();
   result.hidden = false;
   const hasRoute = Boolean(plan.departure_time && plan.route_status === '조회 성공');
+  updateMobilePlan(plan);
   addText(result, 'result-label', mode === 'preview' ? '가상 데이터로 만든 출발 계획' : '운영 Endpoint 조회 결과');
   if (hasRoute) {
     const previousDay = plan.departure_day_offset === -1 ? '전날 ' : '';
@@ -229,12 +253,13 @@ function renderRecheck(context, latest, origin, checkedAt, replay, includeTaxi) 
       const input = elements.message;
       const current = input.value.trimEnd();
       const next = current.endsWith(draft) ? current : [current, draft].filter(Boolean).join(' ');
-      input.focus();
       if (input.maxLength >= 0 && next.length > input.maxLength) {
         elements['recheck-feedback'].textContent = '입력 중인 메시지가 길어요. 문구를 줄인 뒤 다시 눌러 주세요.';
         return;
       }
+      if (planDialog.open) planDialog.close();
       input.value = next;
+      input.focus();
       input.setSelectionRange(next.length, next.length);
       elements['recheck-feedback'].textContent = '';
     });
@@ -265,6 +290,27 @@ async function recheck(getOrigin, replayTime = null) {
 
 for (const message of messages) appendMessage(message);
 updateOrigin();
+
+elements['mobile-plan-toggle'].addEventListener('click', () => {
+  planDialog.append(departurePanel);
+  elements['mobile-plan-close'].hidden = false;
+  planDialog.showModal();
+  elements['mobile-plan-toggle'].setAttribute('aria-expanded', 'true');
+});
+
+elements['mobile-plan-close'].addEventListener('click', () => planDialog.close());
+planDialog.addEventListener('click', (event) => {
+  if (event.target === planDialog) planDialog.close();
+});
+planDialog.addEventListener('close', () => {
+  if (planDialog.open) return;
+  workspace.append(departurePanel);
+  elements['mobile-plan-close'].hidden = true;
+  elements['mobile-plan-toggle'].setAttribute('aria-expanded', 'false');
+});
+window.matchMedia('(max-width: 720px)').addEventListener('change', (event) => {
+  if (!event.matches && planDialog.open) planDialog.close();
+});
 
 elements['message-form'].addEventListener('submit', (event) => {
   event.preventDefault();
@@ -390,3 +436,13 @@ elements.copy.addEventListener('click', async () => {
   }
 });
 
+function setWebMode(operating) {
+  live = operating;
+  webModeKnown = true;
+  elements.mode.textContent = live ? '운영 모드' : '예시 시연';
+  elements['copy-area'].hidden = live;
+  updateMobilePlan();
+}
+
+setWebMode(false);
+elements['copy-area'].hidden = true;

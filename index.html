@@ -2,11 +2,11 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=20261212-4">
-  <script type="module" src="./app.js?v=20261212-4"></script>
+  <link rel="stylesheet" href="./styles.css?v=mobile-1">
+  <script type="module" src="./app.js?v=mobile-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -29,6 +29,17 @@
           <div><h2 id="chat-title">판교 약속</h2><p>민지, 윤정</p></div>
           <span class="chat-label">데모 단톡방</span>
         </header>
+        <button id="mobile-plan-toggle" type="button" aria-haspopup="dialog" aria-controls="mobile-plan-dialog" aria-expanded="false">
+          <span class="mobile-plan-icon" aria-hidden="true"></span>
+          <span class="mobile-plan-copy">
+            <span class="mobile-plan-label">내 출발 계획</span>
+            <span class="mobile-plan-times" aria-live="polite">
+              <strong id="mobile-plan-departure">출발 계획 보기</strong>
+              <span id="mobile-plan-meeting" hidden></span>
+            </span>
+          </span>
+          <span class="mobile-plan-chevron" aria-hidden="true"></span>
+        </button>
         <div id="messages" class="messages" role="log" aria-label="단톡방 메시지"></div>
         <form id="message-form" class="message-form">
           <label class="sr-only" for="sender">보내는 사람</label>
@@ -39,8 +50,12 @@
         </form>
       </section>
       <section class="panel departure" aria-labelledby="departure-title">
-        <header class="panel-header"><h2 id="departure-title">내 출발 계획</h2></header>
+        <header class="panel-header">
+          <h2 id="departure-title">내 출발 계획</h2>
+          <button id="mobile-plan-close" type="button" class="text-button" hidden>닫기</button>
+        </header>
         <div class="departure-body">
+          <p class="preview-sheet-note">예시 대화와 가상 경로로 시연해요.</p>
           <div class="origin-display">
             <span class="pin" aria-hidden="true"></span>
             <div><p class="label">출발지</p><strong id="origin-name"></strong><p id="origin-detail"></p></div>
@@ -85,5 +100,6 @@
       </section>
     </div>
   </main>
+  <dialog id="mobile-plan-dialog" aria-labelledby="departure-title"></dialog>
 </body>
 </html>
