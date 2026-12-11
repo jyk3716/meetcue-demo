@@ -46,6 +46,11 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .intro-credit p { margin-top: 4px; }
 .result .transit-credit, #recheck-result .transit-credit { display: inline-block; margin-top: 8px; }
 .chat { display: flex; min-height: 390px; flex-direction: column; }
+.chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.chat-plan-notice:not(:empty) {
+  flex-shrink: 0; margin: 10px 14px 0; padding: 9px 12px; border: 1px solid #bbd7cf; border-radius: 8px;
+  background: var(--soft); color: var(--ink); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
+}
 .messages {
   flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 23px 22px;
   min-height: 220px; max-height: 410px; overflow-y: auto; background: #f9fbfc;
@@ -104,6 +109,9 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .route-steps li::marker { color: var(--muted); }
 .route-steps small { display: block; color: var(--muted); font-size: 12px; }
 .route-step-title { color: var(--ink); }
+.schedule-reference { margin-top: 9px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.schedule-reference a { color: var(--accent); text-underline-offset: 3px; }
+.result .schedule-reference p { font-size: inherit; }
 .taxi-check { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: var(--muted); font-size: 13px; }
 .taxi-check input { accent-color: var(--accent); }
 .taxi-option { margin-top: 12px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 7px; }
@@ -125,6 +133,7 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
   }
   .chat > .panel-header > div { min-width: 0; }
   .chat > .panel-header h2 { overflow-wrap: anywhere; }
+  .chat-actions .text-button { padding-inline: 0; white-space: nowrap; font-size: 12px; }
 
   .intro {
     position: absolute; z-index: 2; top: calc(9px + env(safe-area-inset-top, 0px));

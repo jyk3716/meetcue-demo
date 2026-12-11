@@ -20,6 +20,7 @@ export const DEMO_PLAN = {
   agreement_status: '확정', can_plan: true, date: DEMO_DATE, time: '19:00',
   place: '스타벅스 판교알파돔타워점', route_status: '조회 성공', travel_minutes: 24,
   early_arrival_minutes: 5, departure_time: '18:31', departure_day_offset: 0,
+  taxi_option: { driving_seconds: 660, fare_won: 7800, pickup_wait_minutes: 5 },
   route_options: [
     { travel_minutes: 24, fare_won: 1600, summary: '대중교통 A · 가상 경로', steps: [{ mode: 'subway', line: '예시 A선', from: '죽전역', to: '예시 환승역', minutes: 9 }, { mode: 'subway', line: '예시 B선', from: '예시 환승역', to: '판교역', minutes: 10 }, { mode: 'walk', line: '', from: '판교역', to: '약속 장소', minutes: 5 }] },
     { travel_minutes: 19, fare_won: 2400, summary: '대중교통 B · 가상 경로', steps: [{ mode: 'bus', line: '예시 101번', from: '죽전역 정류장', to: '판교역 정류장', minutes: 14 }, { mode: 'walk', line: '', from: '판교역 정류장', to: '약속 장소', minutes: 5 }] },
@@ -34,6 +35,26 @@ export function isValidOrigin(origin) {
 
 export function createTranscript(messages, referenceDate) {
   return `기준일: ${referenceDate} (한국 시간)\n\n${messages.map(({ sender, text }) => `${sender}: ${text}`).join('\n')}`;
+}
+
+const planChange = /(?:약속|일정|모임|시간|날짜|장소)(?:을|를|은|는|이|가)?\s*(?:취소|변경|바꾸|바꿔|미루|미뤄|당기|당겨|옮기|옮겨|확정|그대로)|(?:^|\s)(?:보자|볼까|뵙죠|뵐까요|만나자|만날까|만나요|모이자)(?:$|\s|고|는)|못\s*(?:갈|가)|참석\s*(?:못|불가)/u;
+const travelUpdate = /(?:도착|출발)\s*(?:했|할|해|하기|한다|예정|직전|중|전|$)|(?:가는|이동)\s*(?:중|길)|가고\s*있|타고\s*(?:있|갈)|늦을\s*(?:것|거)|ETA|도착\s*예상/iu;
+const planMove = /(?:바꾸자|바꿀까|바꿔|미루자|미룰까|미뤄|당기자|당길까|당겨|옮기자|옮길까|옮겨|취소하자|취소할까)/u;
+const transportChoice = /(?:택시|버스|지하철|대중교통|자차)(?:를|로|으로)\s*(?:바꾸|바꿀|바꿔)/u;
+const planDateOrTime = /오늘|내일|모레|(?:이번|다음)\s*주|[월화수목금토일]요일|\d{1,2}\s*월|\d{1,2}\s*일(?:에|날|\s|$)|\b(?:\d{4}[-./])?\d{1,2}[-./]\d{1,2}\b|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|(?:\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*시(?!간)/u;
+const planReply = /^(?:(?:그래|응|아니)\s*[,，]?\s*)?(?:그래|좋아(?:요)?|좋습니다|응|넵|네|오케이|ok|콜|확정|맞아(?:요)?|아니야|아니요|안\s*돼(?:요)?|안\s*됩니다|어려워(?:요)?)$|^(?:그래|응)\s*[,，]?\s*그럼(?:\s|$)/iu;
+const placeReply = /^(?:\S.{0,44})?(?:역|정류장|타워점|카페|광장)(?:\s*(?:앞|근처|입구|\d+\s*번\s*출구))?$/u;
+
+export function mayChangeAppointment(text) {
+  if (typeof text !== 'string') return false;
+  return text.normalize('NFC').split(/[\n!?…]+|\.(?=\s|$)/u).some((part) => {
+    const message = part.trim();
+    if (!message) return false;
+    if (planChange.test(message)) return true;
+    if (travelUpdate.test(message) || transportChoice.test(message)) return false;
+    if (planMove.test(message)) return true;
+    return planDateOrTime.test(message) || planReply.test(message) || placeReply.test(message);
+  });
 }
 
 export function createAgentInput(transcript, origin, includeTaxi = false) {
@@ -128,7 +149,7 @@ export function forecastTaxi(option, meetingDate, meetingTime, checkedAt) {
 
   const deadline = parseKoreanTime(meetingDate, meetingTime);
   const drivingMinutes = Math.ceil(option.driving_seconds / 60);
-  const arrival = checkedAt + (drivingMinutes + option.pickup_wait_minutes) * minute;
+  const arrival = checkedAt + option.driving_seconds * 1000 + option.pickup_wait_minutes * minute;
   if (!Number.isFinite(deadline) || !Number.isFinite(new Date(arrival).getTime())) return null;
 
   return {

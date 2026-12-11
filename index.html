@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=transit-steps-1">
-  <script type="module" src="./app.js?v=transit-steps-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=plan-reliability-1">
+  <script type="module" src="./app.js?v=plan-reliability-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -27,8 +27,12 @@
       <section class="panel chat" aria-labelledby="chat-title">
         <header class="panel-header">
           <div><h2 id="chat-title">판교 약속</h2><p>민지, 윤정</p></div>
-          <span class="chat-label">데모 단톡방</span>
+          <div class="chat-actions">
+            <span class="chat-label">데모 단톡방</span>
+            <button id="reset-example" type="button" class="text-button" hidden>예시 다시 시작</button>
+          </div>
         </header>
+        <div id="chat-plan-notice" class="chat-plan-notice" role="status"></div>
         <div id="mobile-plan">
           <button id="mobile-plan-toggle" type="button" aria-controls="mobile-plan-details" aria-expanded="false">
             <span class="mobile-plan-icon" aria-hidden="true"></span>
