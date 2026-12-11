@@ -50,7 +50,7 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .demo-time-control { display: inline-flex; align-items: center; }
 .demo-time-control input {
-  width: 6rem; min-width: 0; min-height: 33px; padding: 4px 5px;
+  width: 7.5rem; min-width: 0; min-height: 33px; padding: 4px 5px;
   border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink);
 }
 .chat-plan-notice:not(:empty) {
@@ -232,6 +232,12 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
   .message-form input, .message-form select { min-height: 42px; padding: 7px 8px; font-size: 16px; }
   .message-form .small-button { min-height: 42px; padding-inline: 10px; }
 
+}
+
+@media (max-width: 316px) {
+  .chat > .panel-header { padding-right: calc(36px + max(8px, env(safe-area-inset-right, 0px))); }
+  .intro-credit summary { display: grid; place-items: center; width: 28px; padding: 0; font-size: 0; }
+  .intro-credit summary::before { content: "ⓘ"; font-size: 17px; }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
   #mobile-plan-details, .mobile-plan-chevron { transition: none; }
