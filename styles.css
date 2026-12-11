@@ -93,9 +93,17 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 }
 #recheck-result { margin-top: 12px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .route-options { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
-.route-options li { padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; }
-.route-options li.recommended { background: var(--soft); border-color: #bbd7cf; }
+.route-options > li { padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; }
+.route-options > li.recommended { background: var(--soft); border-color: #bbd7cf; }
 .route-options small { display: block; color: var(--muted); }
+.route-summary { display: block; color: var(--muted); }
+.route-steps {
+  display: grid; min-width: 0; gap: 5px; margin: 7px 0 0; padding-inline-start: 20px;
+  font-size: 13px; overflow-wrap: anywhere;
+}
+.route-steps li::marker { color: var(--muted); }
+.route-steps small { display: block; color: var(--muted); font-size: 12px; }
+.route-step-title { color: var(--ink); }
 .taxi-check { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: var(--muted); font-size: 13px; }
 .taxi-check input { accent-color: var(--accent); }
 .taxi-option { margin-top: 12px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 7px; }

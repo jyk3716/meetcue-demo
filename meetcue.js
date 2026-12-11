@@ -21,8 +21,8 @@ export const DEMO_PLAN = {
   place: '스타벅스 판교알파돔타워점', route_status: '조회 성공', travel_minutes: 24,
   early_arrival_minutes: 5, departure_time: '18:31', departure_day_offset: 0,
   route_options: [
-    { travel_minutes: 24, fare_won: 1600, summary: '대중교통 A · 가상 경로' },
-    { travel_minutes: 19, fare_won: 2400, summary: '대중교통 B · 가상 경로' },
+    { travel_minutes: 24, fare_won: 1600, summary: '대중교통 A · 가상 경로', steps: [{ mode: 'subway', line: '예시 A선', from: '죽전역', to: '예시 환승역', minutes: 9 }, { mode: 'subway', line: '예시 B선', from: '예시 환승역', to: '판교역', minutes: 10 }, { mode: 'walk', line: '', from: '판교역', to: '약속 장소', minutes: 5 }] },
+    { travel_minutes: 19, fare_won: 2400, summary: '대중교통 B · 가상 경로', steps: [{ mode: 'bus', line: '예시 101번', from: '죽전역 정류장', to: '판교역 정류장', minutes: 14 }, { mode: 'walk', line: '', from: '판교역 정류장', to: '약속 장소', minutes: 5 }] },
   ],
 };
 
@@ -93,6 +93,32 @@ export function getDepartureTimestamp(plan) {
   if (!Number.isSafeInteger(offset)) return NaN;
   const timestamp = parseKoreanTime(plan.date, plan.departure_time) + offset * 24 * 60 * minute;
   return new Date(timestamp).getTime();
+}
+
+export function findPlannedTransitOption(plan) {
+  if (!Number.isFinite(plan.travel_minutes) || plan.travel_minutes <= 0 || !Array.isArray(plan.route_options)) return null;
+  return plan.route_options.find((option) => option?.travel_minutes === plan.travel_minutes) ?? null;
+}
+
+const transitModes = { subway: '지하철', bus: '버스', walk: '도보' };
+
+export function describeTransitSteps(steps) {
+  if (!Array.isArray(steps)) return [];
+  const readLabel = (value) => typeof value === 'string' ? value.trim() : '';
+  return steps.flatMap((step) => {
+    if (typeof step?.mode !== 'string' || !Object.hasOwn(transitModes, step.mode)) return [];
+    const mode = transitModes[step.mode];
+    const onFoot = step.mode === 'walk';
+    const line = onFoot ? '' : readLabel(step.line);
+    const from = readLabel(step.from);
+    const to = readLabel(step.to);
+    const duration = Number.isFinite(step.minutes) && step.minutes >= 0 ? `${step.minutes}분` : '';
+    const title = [[mode, line].filter(Boolean).join(' '), duration].filter(Boolean).join(' · ');
+    const departure = from && `${from} ${onFoot ? '출발' : '승차'}`;
+    const arrival = to && `${to} ${onFoot ? '도착' : '하차'}`;
+    const stations = [departure, arrival].filter(Boolean).join(' → ');
+    return [{ title, stations }];
+  });
 }
 
 export function forecastTaxi(option, meetingDate, meetingTime, checkedAt) {

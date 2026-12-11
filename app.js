@@ -1,7 +1,8 @@
 import {
   compareDeparture, createAgentInput, createTranscript, DEMO_DATE, DEMO_MESSAGES, DEMO_ORIGIN, DEMO_PLAN, DEMO_REFERENCE_DATE,
-  forecastTaxi, formatKoreanTime, getCurrentOrigin, getDepartureTimestamp, isValidOrigin, parseKoreanTime,
-} from './meetcue.js?v=agreement-1';
+  describeTransitSteps, findPlannedTransitOption, forecastTaxi, formatKoreanTime, getCurrentOrigin,
+  getDepartureTimestamp, isValidOrigin, parseKoreanTime,
+} from './meetcue.js?v=transit-steps-1';
 
 const storedOriginKey = 'meetcue.saved-origin';
 const messages = [...DEMO_MESSAGES];
@@ -147,6 +148,21 @@ function selectOrigin(origin, feedback = '') {
   resetPlan();
 }
 
+function renderTransitDetails(parent, route) {
+  const steps = describeTransitSteps(route?.steps);
+  if (!steps.length) {
+    if (typeof route?.summary === 'string' && route.summary.trim()) addText(parent, 'route-summary', route.summary, 'small');
+    return;
+  }
+
+  const list = addText(parent, 'route-steps', '', 'ol');
+  for (const step of steps) {
+    const row = addText(list, '', '', 'li');
+    addText(row, 'route-step-title', step.title, 'strong');
+    if (step.stations) addText(row, '', step.stations, 'small');
+  }
+}
+
 function renderPlan(plan, mode) {
   const result = elements.result;
   result.replaceChildren();
@@ -159,6 +175,7 @@ function renderPlan(plan, mode) {
     addText(result, '', `권장 출발 ${previousDay}${plan.departure_time}`, 'h3');
     addText(result, '', `${plan.place} · ${plan.time} 약속`);
     addText(result, '', `대중교통 ${plan.travel_minutes}분 · 도착 여유 ${plan.early_arrival_minutes}분`);
+    renderTransitDetails(result, findPlannedTransitOption(plan));
 
   } else {
     addText(result, '', plan.clarification || plan.route_status || '약속 시간과 장소를 확인해 주세요.');
@@ -246,7 +263,7 @@ function renderRecheck(context, latest, origin, checkedAt, replay, includeTaxi) 
     const row = addText(list, route === recommended ? 'recommended' : '', '', 'li');
     const cost = Number.isSafeInteger(route.fare_won) && route.fare_won >= 0 ? ` · ${route.fare_won.toLocaleString('ko-KR')}원` : '';
     addText(row, '', `${route === recommended ? '추천 · ' : ''}${clock(route.arrival)} 도착 예상 · ${route.travel_minutes}분${cost}`, 'strong');
-    if (typeof route.summary === 'string' && route.summary.trim()) addText(row, '', route.summary, 'small');
+    renderTransitDetails(row, route);
     if (route.lateMinutes) addText(row, '', `${route.lateMinutes}분 지각 예상`, 'small');
   }
 
