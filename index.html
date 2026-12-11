@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=header-sim-1">
-  <script type="module" src="./app.js?v=header-sim-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=header-sim-2">
+  <script type="module" src="./app.js?v=header-sim-2"></script>
 </head>
 <body>
   <header class="site-header">
@@ -33,11 +33,10 @@
           <div class="chat-actions">
             <span class="chat-label">데모 단톡방</span>
             <label id="demo-time-control" class="demo-time-control" hidden>
-              <span>시연 시각</span>
-              <input id="demo-time" type="time" value="18:39" aria-describedby="demo-time-zone">
+              <input id="demo-time" type="time" value="18:39" aria-label="예시 시간" aria-describedby="demo-time-zone">
               <span id="demo-time-zone" class="sr-only">예시 약속 날짜의 한국 시간</span>
             </label>
-            <button id="reset-example" type="button" class="text-button" hidden>예시 다시 시작</button>
+            <button id="reset-example" type="button" class="text-button" hidden>다시 시작</button>
           </div>
         </header>
         <div id="chat-plan-notice" class="chat-plan-notice" role="status"></div>

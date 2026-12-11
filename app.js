@@ -319,7 +319,7 @@ function renderPlan(plan, mode) {
 
 async function requestPlan(transcript, origin) {
   if (isDemoScenario(transcript, origin)) return { mode: "preview", plan: DEMO_PLAN };
-  throw new Error("이 시연은 기본 예시 대화로 진행해요. 예시 다시 시작을 눌러 다시 체험해 주세요.");
+  throw new Error("이 시연은 기본 예시 대화로 진행해요. ‘다시 시작’을 눌러 주세요.");
 }
 
 function applyPlan(data, transcript, origin) {
@@ -399,7 +399,7 @@ function checkPlanAfterMessage(text) {
     elements['chat-plan-notice'].textContent = '새 메시지로 약속이 바뀌었는지 확인 중이에요.';
     void loadPlan(currentTranscript(), previous.context.origin, previous);
   } else if (webModeKnown && !live) {
-    elements['chat-plan-notice'].textContent = '예시의 약속 정보가 달라질 수 있어요. 예시 다시 시작을 눌러 다시 체험해 주세요.';
+    elements['chat-plan-notice'].textContent = '예시의 약속 정보가 달라질 수 있어요. ‘다시 시작’을 눌러 주세요.';
   }
 }
 
