@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
+  <title>MeetCue</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">M</span><strong>MeetCue</strong></div>
+    <span class="mode-tag" id="mode">예시 시연</span>
+  </header>
+  <main class="layout">
+    <div class="intro">
+      <p class="slogan">P.S. &nbsp; Plan &amp; Set Off</p>
+      <h1>약속에서 출발까지</h1>
+      <p class="preview-help">공개 예시 대화와 가상 이동 시간으로 출발 계획과 지각 판단을 체험해요.</p>
+    </div>
+    <div class="workspace">
+      <section class="panel chat" aria-labelledby="chat-title">
+        <header class="panel-header">
+          <div><h2 id="chat-title">판교 약속</h2><p>민지, 윤정</p></div>
+          <span class="chat-label">데모 단톡방</span>
+        </header>
+        <div id="messages" class="messages" role="log" aria-label="단톡방 메시지"></div>
+        <form id="message-form" class="message-form">
+          <label class="sr-only" for="sender">보내는 사람</label>
+          <select id="sender"><option>윤정</option><option>민지</option></select>
+          <label class="sr-only" for="message">메시지</label>
+          <input id="message" maxlength="600" placeholder="메시지를 입력하세요" required>
+          <button type="submit" class="small-button">보내기</button>
+        </form>
+      </section>
+      <section class="panel departure" aria-labelledby="departure-title">
+        <header class="panel-header"><h2 id="departure-title">내 출발 계획</h2></header>
+        <div class="departure-body">
+          <div class="origin-display">
+            <span class="pin" aria-hidden="true"></span>
+            <div><p class="label">출발지</p><strong id="origin-name"></strong><p id="origin-detail"></p></div>
+          </div>
+          <div class="origin-actions">
+            <button type="button" id="locate" class="outline-button">현재 위치 사용</button>
+            <button type="button" id="demo-origin" class="outline-button">죽전역 사용</button>
+            <button type="button" id="saved-origin" class="outline-button" hidden>저장한 출발지 사용</button>
+            <button type="button" id="save-origin" class="text-button" hidden>이 위치 저장</button>
+            <button type="button" id="forget-origin" class="text-button" hidden>저장 위치 삭제</button>
+          </div>
+          <p id="location-status" class="feedback" role="status"></p>
+          <button id="plan-button" type="button" class="primary-button">출발 계획 보기</button>
+          <div id="result" class="result" aria-live="polite" hidden></div>
+          <div id="reminder" class="reminder" hidden>
+            <button type="button" id="reminder-toggle" class="outline-button">이 화면에서 출발 알림 켜기</button>
+            <p id="reminder-feedback" class="feedback" role="status"></p>
+          </div>
+          <section id="recheck" class="recheck" aria-labelledby="recheck-title" hidden>
+            <h3 id="recheck-title">지금 출발하면?</h3>
+            <p id="recheck-availability" class="feedback" hidden>가상 이동 시간으로 지금 출발했을 때를 비교해요.</p>
+            <div class="origin-actions">
+              <button type="button" id="recheck-current" class="outline-button" hidden>현재 위치에서 다시 확인</button>
+              <button type="button" id="recheck-saved" class="outline-button" hidden>저장한 출발지에서 다시 확인</button>
+            </div>
+            <label id="recheck-taxi-label" class="taxi-check" hidden><input type="checkbox" id="recheck-taxi"> 택시 예상 시간·요금도 확인</label>
+            <form id="recheck-demo" class="recheck-demo" hidden>
+              <label for="recheck-time">시연 시각 · 12월 12일 한국 시간</label>
+              <div class="recheck-demo-inputs">
+                <input type="time" id="recheck-time" value="18:39" required>
+                <button type="submit" id="recheck-replay" class="outline-button">시연 시각으로 확인</button>
+              </div>
+            </form>
+            <p id="recheck-feedback" class="feedback" role="status"></p>
+            <div id="recheck-result" aria-live="polite" hidden></div>
+          </section>
+          <div id="copy-area" class="copy-area" hidden>
+            <button id="copy" type="button" class="text-button">Playground 요청 복사</button>
+            <p id="copy-status" class="feedback" role="status"></p>
+          </div>
+          <p class="departure-credit"><a class="transit-credit" href="https://www.odsay.com/" target="_blank" rel="noopener noreferrer">powered by www.ODsay.com</a></p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

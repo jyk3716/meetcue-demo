@@ -1,0 +1,146 @@
+export const DEMO_ORIGIN = Object.freeze({
+  label: '죽전역',
+  source: 'saved_origin',
+  longitude: 127.10738,
+  latitude: 37.32458,
+});
+
+export const DEMO_MESSAGES = Object.freeze([
+  { sender: '민지', text: '12월 12일 오후 7시에 스타벅스 판교알파돔타워점에서 보자.' },
+  { sender: '윤정', text: '좋아.' },
+]);
+
+export const DEMO_DATE = '2026-12-12';
+
+export const DEMO_PLAN = {
+  agreement_status: '확정', can_plan: true, date: DEMO_DATE, time: '19:00',
+  place: '스타벅스 판교알파돔타워점', route_status: '조회 성공', travel_minutes: 24,
+  early_arrival_minutes: 5, departure_time: '18:31', departure_day_offset: 0,
+  route_options: [
+    { travel_minutes: 24, fare_won: 1600, summary: '대중교통 A · 가상 경로' },
+    { travel_minutes: 19, fare_won: 2400, summary: '대중교통 B · 가상 경로' },
+  ],
+};
+
+export function isValidOrigin(origin) {
+  return Boolean(origin && ['current_location', 'saved_origin'].includes(origin.source)
+    && Number.isFinite(origin.longitude) && Math.abs(origin.longitude) <= 180
+    && Number.isFinite(origin.latitude) && Math.abs(origin.latitude) <= 90);
+}
+
+export function createTranscript(messages, referenceDate) {
+  return `기준일: ${referenceDate} (한국 시간)\n\n${messages.map(({ sender, text }) => `${sender}: ${text}`).join('\n')}`;
+}
+
+export function createAgentInput(transcript, origin, includeTaxi = false) {
+  if (typeof transcript !== 'string' || !transcript.trim() || !isValidOrigin(origin)) {
+    throw new TypeError('약속 대화와 유효한 출발지가 필요해요.');
+  }
+  const { source, longitude, latitude } = origin;
+  const header = { source, longitude, latitude };
+  if (includeTaxi === true) header.include_taxi = true;
+  return `MEETCUE_ORIGIN ${JSON.stringify(header)}\n${transcript}`;
+}
+
+export function getCurrentOrigin(geolocation) {
+  if (!geolocation) return Promise.reject(new Error('이 환경에서 브라우저 위치를 사용할 수 없어요.'));
+  return new Promise((resolve, reject) => {
+    geolocation.getCurrentPosition(({ coords }) => {
+      const origin = {
+        label: '현재 위치',
+        source: 'current_location',
+        longitude: coords.longitude,
+        latitude: coords.latitude,
+        accuracy: coords.accuracy,
+      };
+      if (isValidOrigin(origin)) resolve(origin);
+      else reject(new Error('유효한 위치를 확인하지 못했어요.'));
+    }, (error) => {
+      const message = {
+        1: '위치 권한이 허용되지 않았어요.',
+        2: '기기의 현재 위치를 확인할 수 없어요.',
+        3: '현재 위치를 가져오는 데 시간이 초과됐어요.',
+      }[error.code];
+      reject(new Error(message || '현재 위치를 가져오지 못했어요.'));
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 0 });
+  });
+}
+
+const minute = 60000;
+const koreanClock = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+export function parseKoreanTime(date, time) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return NaN;
+  const timestamp = Date.parse(`${date}T${time}:00+09:00`);
+  if (!Number.isFinite(timestamp) || koreanClock.format(timestamp) !== `${date} ${time}`) return NaN;
+  return timestamp;
+}
+
+export function formatKoreanTime(timestamp, referenceDate) {
+  const [date, time] = koreanClock.format(Math.ceil(timestamp / minute) * minute).split(' ');
+  return date === referenceDate ? time : `${date} ${time}`;
+}
+
+export function getDepartureTimestamp(plan) {
+  const offset = plan.departure_day_offset ?? 0;
+  if (!Number.isSafeInteger(offset)) return NaN;
+  const timestamp = parseKoreanTime(plan.date, plan.departure_time) + offset * 24 * 60 * minute;
+  return new Date(timestamp).getTime();
+}
+
+export function forecastTaxi(option, meetingDate, meetingTime, checkedAt) {
+  if (!Number.isFinite(checkedAt) || !Number.isSafeInteger(option?.driving_seconds) || option.driving_seconds <= 0
+      || !Number.isSafeInteger(option.fare_won) || option.fare_won < 0
+      || !Number.isSafeInteger(option.pickup_wait_minutes) || option.pickup_wait_minutes < 0) return null;
+
+  const deadline = parseKoreanTime(meetingDate, meetingTime);
+  const drivingMinutes = Math.ceil(option.driving_seconds / 60);
+  const arrival = checkedAt + (drivingMinutes + option.pickup_wait_minutes) * minute;
+  if (!Number.isFinite(deadline) || !Number.isFinite(new Date(arrival).getTime())) return null;
+
+  return {
+    arrival,
+    drivingMinutes,
+    fareWon: option.fare_won,
+    pickupWaitMinutes: option.pickup_wait_minutes,
+    lateMinutes: Math.max(0, Math.ceil((arrival - deadline) / minute)),
+  };
+}
+
+export function compareDeparture(original, latest, checkedAt) {
+  const deadline = parseKoreanTime(original.date, original.time);
+  if (!Number.isFinite(deadline) || !Number.isFinite(checkedAt)) return { status: 'invalid_time' };
+  if (latest.can_plan === false || (typeof latest.clarification === 'string' && latest.clarification.trim())) {
+    return { status: 'clarification', message: latest.clarification };
+  }
+
+  const placeKey = (place) => typeof place === 'string' ? place.normalize('NFC').replace(/\s+/g, '') : '';
+  if (original.date !== latest.date || original.time !== latest.time
+      || !placeKey(original.place) || placeKey(original.place) !== placeKey(latest.place)) {
+    return { status: 'changed_appointment' };
+  }
+  if (latest.route_status !== '조회 성공') return { status: 'no_route', message: latest.route_status };
+
+  const hasBuffer = Number.isSafeInteger(original.early_arrival_minutes) && original.early_arrival_minutes >= 0;
+  const preferredArrival = hasBuffer ? deadline - original.early_arrival_minutes * minute : null;
+  const validTravel = (option) => Number.isSafeInteger(option?.travel_minutes) && option.travel_minutes > 0
+    && Number.isFinite(new Date(checkedAt + option.travel_minutes * minute).getTime());
+  const options = Array.isArray(latest.route_options) ? latest.route_options.filter(validTravel) : [];
+  if (!options.length && validTravel(latest)) options.push({ travel_minutes: latest.travel_minutes });
+  if (!options.length) return { status: 'no_route' };
+
+  const routes = options.map((option) => {
+    const arrival = checkedAt + option.travel_minutes * minute;
+    return {
+      ...option, arrival,
+      lateMinutes: Math.max(0, Math.ceil((arrival - deadline) / minute)),
+      meetsBuffer: preferredArrival !== null && arrival <= preferredArrival,
+    };
+  });
+  const recommended = routes[0].lateMinutes === 0 ? routes[0]
+    : routes.reduce((fastest, route) => route.arrival < fastest.arrival ? route : fastest);
+  return { status: 'available', routes, recommended, preferredArrival };
+}
