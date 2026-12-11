@@ -112,8 +112,6 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .schedule-reference { margin-top: 9px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .schedule-reference a { color: var(--accent); text-underline-offset: 3px; }
 .result .schedule-reference p { font-size: inherit; }
-.taxi-check { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: var(--muted); font-size: 13px; }
-.taxi-check input { accent-color: var(--accent); }
 .taxi-option { margin-top: 12px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 7px; }
 .taxi-option p { margin-top: 4px; }
 .late-action { margin-top: 12px; }

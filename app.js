@@ -29,7 +29,7 @@ const elements = Object.fromEntries([
   'mode', 'messages', 'message-form', 'message', 'sender', 'reset-example', 'chat-plan-notice', 'origin-name', 'origin-detail', 'locate',
   'demo-origin', 'saved-origin', 'save-origin', 'forget-origin', 'location-status', 'plan-button',
   'result', 'reminder', 'reminder-toggle', 'reminder-feedback',
-  'recheck', 'recheck-availability', 'recheck-current', 'recheck-saved', 'recheck-taxi-label', 'recheck-taxi', 'recheck-demo',
+  'recheck', 'recheck-availability', 'recheck-current', 'recheck-saved', 'recheck-demo',
   'recheck-time', 'recheck-replay', 'recheck-feedback', 'recheck-result', 'copy-area', 'copy', 'copy-status',
   'mobile-plan', 'mobile-plan-toggle', 'mobile-plan-departure', 'mobile-plan-meeting', 'mobile-plan-details',
 ].map((id) => [id, document.getElementById(id)]));
@@ -116,7 +116,6 @@ function resetPlan() {
   clearReminder();
   elements.reminder.hidden = true;
   elements.recheck.hidden = true;
-  elements['recheck-taxi'].checked = false;
   elements['recheck-result'].hidden = true;
   elements['recheck-result'].replaceChildren();
   elements['recheck-feedback'].textContent = '';
@@ -249,7 +248,7 @@ async function requestPlan(transcript, origin) {
 }
 
 function setRecheckBusy(busy) {
-  for (const id of ['recheck-current', 'recheck-saved', 'recheck-taxi', 'recheck-time', 'recheck-replay']) elements[id].disabled = busy;
+  for (const id of ['recheck-current', 'recheck-saved', 'recheck-time', 'recheck-replay']) elements[id].disabled = busy;
 }
 
 function showRecheck() {
@@ -258,7 +257,6 @@ function showRecheck() {
   elements['recheck-availability'].hidden = actualLookup;
   elements['recheck-current'].hidden = !actualLookup;
   elements['recheck-saved'].hidden = !actualLookup || !savedOrigin;
-  elements['recheck-taxi-label'].hidden = !actualLookup && !activePlan.plan.taxi_option;
   elements['recheck-demo'].hidden = !isDemoScenario(activePlan.transcript, activePlan.origin);
   setRecheckBusy(false);
 }
@@ -376,7 +374,7 @@ function addLateDraftButton(parent, mode, route, meetingDate, label = mode) {
   });
 }
 
-function renderRecheck(context, latest, origin, checkedAt, replay, includeTaxi) {
+function renderRecheck(context, latest, origin, checkedAt, replay, showTaxi) {
   const result = elements['recheck-result'];
   result.replaceChildren();
   result.hidden = false;
@@ -389,7 +387,7 @@ function renderRecheck(context, latest, origin, checkedAt, replay, includeTaxi) 
       no_route: '조회된 경로의 도착 시각을 계산할 수 없어요.',
     };
     addText(result, '', comparison.message || messages[comparison.status]);
-    if (comparison.status === 'no_route' && includeTaxi) renderTaxiOption(result, context.plan, latest.plan.taxi_option, checkedAt, latest.mode);
+    if (comparison.status === 'no_route' && showTaxi) renderTaxiOption(result, context.plan, latest.plan.taxi_option, checkedAt, latest.mode);
     return;
   }
 
@@ -404,6 +402,7 @@ function renderRecheck(context, latest, origin, checkedAt, replay, includeTaxi) 
   if (preferredArrival !== null && !recommended.meetsBuffer && !recommended.lateMinutes) {
     addText(result, 'feedback', `${clock(preferredArrival)} 도착 목표를 넘기지만, ${context.plan.time} 약속 시간에는 맞아요.`);
   }
+  if (showTaxi) renderTaxiOption(result, context.plan, latest.plan.taxi_option, checkedAt, latest.mode);
 
   const list = addText(result, 'route-options', '', 'ul');
   for (const [index, route] of routes.entries()) {
@@ -416,27 +415,25 @@ function renderRecheck(context, latest, origin, checkedAt, replay, includeTaxi) 
   }
   addScheduleReference(result);
 
-  if (includeTaxi) renderTaxiOption(result, context.plan, latest.plan.taxi_option, checkedAt, latest.mode);
 }
 
 async function recheck(getOrigin, replayTime = null) {
   const context = activePlan;
   if (!context) return;
-  const taxiSelected = elements['recheck-taxi'].checked;
-  const includeTaxi = replayTime === null && context.mode === 'live' && taxiSelected;
+  const replay = replayTime !== null;
+  const includeTaxi = !replay && context.mode === 'live';
   setRecheckBusy(true);
   elements['recheck-result'].hidden = true;
   elements['recheck-feedback'].textContent = '도착 가능성을 확인 중이에요…';
   try {
     const origin = await getOrigin();
     if (activePlan !== context) return;
-    const latest = replayTime === null ? await requestPlan(context.transcript, origin, includeTaxi) : context;
+    const latest = replay ? context : await requestPlan(context.transcript, origin, includeTaxi);
     if (activePlan !== context) return;
-    const checkedAt = replayTime !== null ? parseKoreanTime(DEMO_DATE, replayTime) : Date.now();
+    const checkedAt = replay ? parseKoreanTime(DEMO_DATE, replayTime) : Date.now();
     elements['recheck-feedback'].textContent = '';
-    const showTaxi = latest.mode === 'live' ? includeTaxi
-      : replayTime !== null && taxiSelected && Boolean(latest.plan.taxi_option);
-    renderRecheck(context, latest, origin, checkedAt, replayTime !== null, showTaxi);
+    const showTaxi = includeTaxi || (replay && Boolean(latest.plan.taxi_option));
+    renderRecheck(context, latest, origin, checkedAt, replay, showTaxi);
     if (!mobilePlanDetails.inert) elements['recheck-result'].firstElementChild?.scrollIntoView({ block: 'nearest' });
   } catch (error) {
     if (activePlan === context) elements['recheck-feedback'].textContent = error.message;
