@@ -58,14 +58,14 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 }
 .demo-time-control input::-webkit-calendar-picker-indicator { display: none; }
 .demo-time-control input::-webkit-datetime-edit { padding: 0; }
-.demo-time-step {
+.time-step {
   min-width: 24px; padding: 0; border: 0;
   color: var(--ink); background: var(--incoming-bubble); font-size: 12px; font-weight: 750;
 }
-.demo-time-step:first-child { border-right: 1px solid var(--line); }
-.demo-time-step:last-of-type { border-left: 1px solid var(--line); }
-.demo-time-step:hover:not(:disabled) { background: #dfe8ec; }
-.demo-time-step:disabled { cursor: default; }
+.demo-time-control .time-step:first-child { border-right: 1px solid var(--line); }
+.demo-time-control .time-step:last-of-type { border-left: 1px solid var(--line); }
+.time-step:hover:not(:disabled) { background: #dfe8ec; }
+.time-step:disabled { cursor: default; }
 .demo-time-control :is(button, input):focus-visible { outline-offset: -3px; }
 .chat-plan-notice:not(:empty) {
   flex-shrink: 0; margin: 10px 14px 0; padding: 9px 12px; border: 1px solid #bbd7cf; border-radius: 8px;
@@ -131,6 +131,13 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .result h3 { margin: 4px 0 6px; color: var(--accent); font-size: 24px; letter-spacing: -.04em; }
 .result p { font-size: 14px; }
 .result p + p { margin-top: 4px; }
+.departure-preview { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.departure-preview summary { padding: 9px 12px; color: var(--accent); font-size: 13px; font-weight: 700; cursor: pointer; }
+.departure-preview-body { display: grid; gap: 6px; padding: 0 12px 12px; }
+.departure-preview-clock { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+.departure-preview-clock .time-step { min-height: 36px; padding: 0 9px; border-radius: 6px; white-space: nowrap; }
+.departure-preview-arrival { font-size: 13px; line-height: 1.5; }
+.departure-preview-source { color: var(--muted); font-size: 12px; }
 .reminder { margin-top: 12px; }
 .route-options { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
 .route-options > li { padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; }

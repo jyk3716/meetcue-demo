@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=demo-time-step-1">
-  <script type="module" src="./app.js?v=demo-time-step-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=time-check-card-1">
+  <script type="module" src="./app.js?v=time-check-card-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -33,9 +33,9 @@
           <div class="chat-actions">
             <span class="chat-label">데모 단톡방</span>
             <div id="demo-time-control" class="demo-time-control" role="group" aria-label="예시 시간 조절" hidden>
-              <button id="demo-time-earlier" class="demo-time-step" type="button" aria-label="5분 앞당기기" aria-controls="demo-time">−5</button>
+              <button id="demo-time-earlier" class="time-step" type="button" aria-label="5분 앞당기기" aria-controls="demo-time">−5</button>
               <input id="demo-time" type="time" value="18:39" aria-label="예시 시간" aria-describedby="demo-time-zone">
-              <button id="demo-time-later" class="demo-time-step" type="button" aria-label="5분 늦추기" aria-controls="demo-time">+5</button>
+              <button id="demo-time-later" class="time-step" type="button" aria-label="5분 늦추기" aria-controls="demo-time">+5</button>
               <span id="demo-time-zone" class="sr-only">예시 약속 날짜의 한국 시간</span>
             </div>
             <button id="reset-example" type="button" class="text-button" hidden>다시 시작</button>
@@ -90,6 +90,18 @@
           <p id="location-status" class="feedback" role="status"></p>
           <button id="plan-button" type="button" class="primary-button">출발 계획 보기</button>
           <div id="result" class="result" aria-live="polite" hidden></div>
+          <details id="departure-preview" class="departure-preview" hidden>
+            <summary>출발 시각 바꿔보기</summary>
+            <div class="departure-preview-body">
+              <div class="departure-preview-clock" role="group" aria-label="가정한 출발 시각 조절">
+                <button id="departure-preview-earlier" class="time-step" type="button" aria-label="출발 시각 5분 앞당기기">−5분</button>
+                <time id="departure-preview-time"></time>
+                <button id="departure-preview-later" class="time-step" type="button" aria-label="출발 시각 5분 늦추기">+5분</button>
+              </div>
+              <p id="departure-preview-arrival" class="departure-preview-arrival" role="status"></p>
+              <p id="departure-preview-source" class="departure-preview-source">조회한 경로 기준</p>
+            </div>
+          </details>
           <div id="reminder" class="reminder" hidden>
             <button type="button" id="reminder-toggle" class="outline-button">이 화면에서 출발 알림 켜기</button>
             <p id="reminder-feedback" class="feedback" role="status"></p>

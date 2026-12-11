@@ -1,14 +1,21 @@
 import {
   createAgentInput, createTranscript, DEMO_MESSAGES, DEMO_ORIGIN, DEMO_PLAN, DEMO_REFERENCE_DATE,
-  describeTransitSteps, evaluateOverdueDeparture, findPlannedTransitOption, formatKoreanTime, getCurrentOrigin,
-  getDepartureTimestamp, isValidOrigin, mayChangeAppointment, parseKoreanTime,
-} from './meetcue.js?v=private-departure-1';
+  compareDeparture, describeTransitSteps, evaluateOverdueDeparture, findPlannedTransitOption, formatKoreanTime, getCurrentOrigin,
+  getDepartureTimestamp, getMeridiemChoices, isValidOrigin, mayChangeAppointment, parseKoreanTime,
+} from './meetcue.js?v=time-check-card-1';
 
 const storedOriginKey = 'meetcue.saved-origin';
 const storedPlanKey = 'meetcue.confirmed-plan.v1';
 const storageGraceMs = 2 * 60 * 60 * 1000;
 const maxStoredTranscriptLength = 24000;
+const minuteMs = 60_000;
+const timeStepMs = 5 * minuteMs;
 const demoTranscript = createTranscript(DEMO_MESSAGES, DEMO_REFERENCE_DATE);
+const timeCheckMessages = [
+  { sender: '민지', text: '다음 주 화요일 7시에 스타벅스 판교알파돔타워점에서 보자.' },
+  { sender: '윤정', text: '좋아.' },
+];
+const timeCheckTranscript = createTranscript(timeCheckMessages, DEMO_REFERENCE_DATE);
 const kstDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 const meetingDateLabel = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short',
@@ -29,8 +36,12 @@ let pendingReview = null;
 let pendingLateDraft = '';
 let reminderAt = null;
 let reminderTimer = null;
+let previewDepartureAt = null;
 let restoredTranscript = '';
 let privateBusy = false;
+let pendingTimeQuestion = null;
+let confirmedTimeAnswer = '';
+let timeCheckExample = false;
 
 const elements = Object.fromEntries([
   'mode', 'messages', 'message-form', 'message', 'sender', 'reset-example', 'chat-plan-notice', 'origin-name', 'origin-detail', 'locate',
@@ -38,6 +49,8 @@ const elements = Object.fromEntries([
   'demo-time-earlier', 'demo-time-later',
   'demo-origin', 'saved-origin', 'save-origin', 'forget-origin', 'location-status', 'plan-button',
   'result', 'reminder', 'reminder-toggle', 'reminder-feedback',
+  'departure-preview', 'departure-preview-earlier', 'departure-preview-later', 'departure-preview-time',
+  'departure-preview-arrival', 'departure-preview-source',
   'copy-area', 'copy', 'copy-status',
   'mobile-plan', 'mobile-plan-toggle', 'mobile-plan-departure', 'mobile-plan-meeting', 'mobile-plan-details',
 ].map((id) => [id, document.getElementById(id)]));
@@ -107,7 +120,8 @@ function persistPlan(context) {
       plan: { agreement_status, can_plan, route_status, date, time, place, departure_time, departure_day_offset,
         travel_minutes, early_arrival_minutes },
       originKind: context.originKind,
-      transcript: context.transcript,
+      transcript: currentGroupTranscript(),
+      ...(confirmedTimeAnswer && { confirmedTimeAnswer }),
     }));
   } catch {
     // The current visit still works without local storage.
@@ -137,7 +151,7 @@ function appendMessage({ sender, text }) {
   else item.scrollIntoView({ block: 'nearest' });
 }
 
-function currentTranscript() {
+function currentGroupTranscript() {
   const reference = restoredTranscript ? restoredTranscript.slice(5, 15) : DEMO_REFERENCE_DATE;
   const datedMessages = messages.map((message) => {
     if (!message.sentDate || message.sentDate === reference) return message;
@@ -146,6 +160,16 @@ function currentTranscript() {
   if (!restoredTranscript) return createTranscript(datedMessages, reference);
   if (!datedMessages.length) return restoredTranscript;
   return `${restoredTranscript.trimEnd()}\n${datedMessages.map(({ sender, text }) => `${sender}: ${text}`).join('\n')}`;
+}
+
+function withTimeAnswer(transcript, answer) {
+  if (!answer) return transcript;
+  const note = answer === '오전' || answer === '오후' ? `${answer}가 맞아요.` : `약속 시각은 ${answer}가 맞아요.`;
+  return `${transcript}\n\n[단톡방 밖에서 사용자가 확인한 답변]\n사용자 확인: ${note}`;
+}
+
+function currentTranscript() {
+  return withTimeAnswer(currentGroupTranscript(), confirmedTimeAnswer);
 }
 
 function isDemoScenario(transcript, origin) {
@@ -185,6 +209,7 @@ function resetPlan() {
   forgetStoredPlan(activePlan);
   activePlan = null;
   pendingReview = null;
+  pendingTimeQuestion = null;
   privateBusy = false;
   const privateMessage = elements['private-departure-message'];
   privateMessage.hidden = true;
@@ -192,6 +217,7 @@ function resetPlan() {
   elements['chat-plan-notice'].textContent = '';
   elements.result.hidden = true;
   elements.result.replaceChildren();
+  updateDeparturePreview();
   clearReminder();
   elements.reminder.hidden = true;
   elements['copy-status'].textContent = '';
@@ -282,12 +308,16 @@ function isCancelledPlan(plan) {
   return plan.agreement_status === '취소' || plan.route_status === '약속 취소';
 }
 
-function renderPlan(plan, mode) {
+function renderPlan(plan, mode, showTimeQuestion = false) {
   const result = elements.result;
   result.replaceChildren();
+  updateMobilePlan(plan);
+  if (showTimeQuestion) {
+    result.hidden = true;
+    return;
+  }
   result.hidden = false;
   const hasRoute = Boolean(plan.can_plan !== false && plan.departure_time && plan.route_status === '조회 성공');
-  updateMobilePlan(plan);
   const source = mode === 'preview' ? '가상 데이터로 만든 출발 계획'
     : mode === 'restored' ? '저장한 출발 계획' : '운영 Endpoint 조회 결과';
   addText(result, 'result-label', source);
@@ -318,20 +348,67 @@ function renderPlan(plan, mode) {
   }
 }
 
+function previewPlan(transcript, origin) {
+  if (isDemoScenario(transcript, origin)) return DEMO_PLAN;
+  if (!timeCheckExample || origin !== DEMO_ORIGIN) return null;
+
+  const date = '2026-12-15';
+  if (transcript === timeCheckTranscript) {
+    return {
+      agreement_status: '확정', can_plan: false, date, time: '', place: DEMO_PLAN.place,
+      clarification: '다음 주 화요일 7시는 오전 7시인가요, 오후 7시인가요?', route_status: '약속 확인 필요',
+    };
+  }
+  if (transcript === withTimeAnswer(timeCheckTranscript, '오후 7시')) return { ...DEMO_PLAN, date };
+  if (transcript === withTimeAnswer(timeCheckTranscript, '오전 7시')) {
+    const departure = parseKoreanTime(date, DEMO_PLAN.departure_time) - 12 * 60 * minuteMs;
+    return { ...DEMO_PLAN, date, time: '07:00', departure_time: formatKoreanTime(departure, date) };
+  }
+  return null;
+}
+
 async function requestPlan(transcript, origin) {
-  if (isDemoScenario(transcript, origin)) return { mode: "preview", plan: DEMO_PLAN };
+  const example = previewPlan(transcript, origin);
+  if (example) return { mode: "preview", plan: example };
   throw new Error("이 시연은 기본 예시 대화로 진행해요. ‘다시 시작’을 눌러 주세요.");
 }
 
 function applyPlan(data, transcript, origin) {
-  renderPlan(data.plan, data.restored ? 'restored' : data.mode);
+  renderRequestedPlan(data, origin);
   if (data.plan.can_plan === false || isCancelledPlan(data.plan) || !data.plan.departure_time
       || data.plan.route_status !== '조회 성공' || !Number.isFinite(parseKoreanTime(data.plan.date, data.plan.time))) return;
 
   const originKind = data.originKind ?? (origin === DEMO_ORIGIN ? 'demo' : origin.source);
   activePlan = { ...data, transcript, origin, originKind };
+  updateDeparturePreview();
   persistPlan(activePlan);
   elements.reminder.hidden = data.mode !== 'live' || !Number.isFinite(getDepartureTimestamp(data.plan));
+}
+
+function updateDeparturePreview() {
+  const disclosure = elements['departure-preview'];
+  const context = activePlan?.mode === 'live' ? activePlan : null;
+  const lastCheck = context?.privateResult;
+  const now = Date.now();
+  const departureAt = previewDepartureAt ?? Math.floor(now / minuteMs) * minuteMs;
+  const estimate = context && compareDeparture(context.plan, lastCheck?.latest.plan ?? context.plan, departureAt);
+  disclosure.hidden = estimate?.status !== 'available';
+  if (disclosure.hidden) disclosure.open = false;
+  if (!disclosure.open) {
+    previewDepartureAt = null;
+    return;
+  }
+
+  previewDepartureAt = departureAt;
+  const referenceDate = kstDate.format(now);
+  const clock = elements['departure-preview-time'];
+  clock.dateTime = new Date(departureAt).toISOString();
+  clock.textContent = formatKoreanTime(departureAt, referenceDate);
+  const { arrival, lateMinutes } = estimate.recommended;
+  const status = lateMinutes ? `${lateMinutes}분 지각 예상` : '약속 시간 내 도착';
+  elements['departure-preview-arrival'].textContent = `대중교통 ${formatKoreanTime(arrival, referenceDate)} 도착 예상 · ${status}`;
+  const origin = lastCheck?.source || context.origin.label;
+  elements['departure-preview-source'].textContent = origin ? `${origin} · 조회한 경로 기준` : '조회한 경로 기준';
 }
 
 function sameAppointment(plan, previous) {
@@ -341,8 +418,9 @@ function sameAppointment(plan, previous) {
     && placeKey(plan.place) && placeKey(plan.place) === placeKey(previous.place);
 }
 
-async function loadPlan(transcript, origin, previous = null) {
+async function loadPlan(transcript, origin, previous = null, answer = '') {
   const requestRevision = revision;
+  const answeringQuestion = answer ? pendingTimeQuestion : null;
   pendingReview = previous;
   setPlanBusy(true);
   try {
@@ -351,10 +429,14 @@ async function loadPlan(transcript, origin, previous = null) {
       if (requestRevision !== revision) return;
       if (!origin) throw new Error('출발지로 쓸 위치를 먼저 선택해 주세요.');
     }
-    const response = await requestPlan(transcript, origin);
+    const data = await requestPlan(transcript, origin);
     if (requestRevision !== revision) return;
-    const data = response.mode === 'preview' && isDemoScenario(currentTranscript(), origin)
-      ? { mode: 'preview', plan: DEMO_PLAN } : response;
+    if (answeringQuestion) {
+      confirmedTimeAnswer = answer;
+      pendingTimeQuestion = null;
+      elements['private-departure-message'].hidden = true;
+      elements['private-departure-message'].replaceChildren();
+    }
     const confirmedUnchanged = previous && sameAppointment(data.plan, previous.context.plan);
     applyPlan(confirmedUnchanged ? previous.context : data, currentTranscript(), origin);
     if (confirmedUnchanged) {
@@ -366,7 +448,10 @@ async function loadPlan(transcript, origin, previous = null) {
       }
     } else if (isCancelledPlan(data.plan)) {
       elements['chat-plan-notice'].textContent = '약속이 취소됐어요. 출발 계획을 해제했어요.';
-    } else if (previous) {
+    } else if (answeringQuestion && activePlan) {
+      elements['chat-plan-notice'].textContent = `${answer}로 확인했어요. 출발 계획을 만들었어요.`;
+      if (mobileLayout.matches) mobilePlanToggle.focus({ preventScroll: true });
+    } else if (previous && !pendingTimeQuestion) {
       elements['chat-plan-notice'].textContent = activePlan ? '약속이 바뀌어 새 출발 계획을 만들었어요.'
         : '확인할 약속 정보가 있어요. 출발 계획에서 확인해 주세요.';
     }
@@ -374,6 +459,11 @@ async function loadPlan(transcript, origin, previous = null) {
     else void checkPrivateDeparture();
   } catch (error) {
     if (requestRevision !== revision) return;
+    if (answeringQuestion && pendingTimeQuestion === answeringQuestion) {
+      answeringQuestion.feedback.textContent = `${error.message} 다시 눌러 주세요.`;
+      for (const button of answeringQuestion.buttons) button.disabled = false;
+      return;
+    }
     elements.result.textContent = error.message;
     elements.result.hidden = false;
     if (previous) elements['chat-plan-notice'].textContent = '약속 변경을 확인하지 못했어요. 출발 계획을 다시 확인해 주세요.';
@@ -395,6 +485,7 @@ function checkPlanAfterMessage(text) {
   const previous = pendingReview ?? (activePlan ? {
     context: activePlan, reminderAt, notice: elements['chat-plan-notice'].textContent,
   } : null);
+  confirmedTimeAnswer = '';
   resetPlan();
   if (previous?.context.mode === 'live') {
     elements['chat-plan-notice'].textContent = '새 메시지로 약속이 바뀌었는지 확인 중이에요.';
@@ -427,6 +518,36 @@ function showPrivateMessageInView(message) {
   });
 }
 
+function renderRequestedPlan(data, origin) {
+  const { plan } = data;
+  const choices = !isCancelledPlan(plan) && plan.can_plan !== true
+    ? getMeridiemChoices(plan.clarification) : [];
+  renderPlan(plan, data.restored ? 'restored' : data.mode, choices.length > 0);
+  if (!choices.length) return;
+
+  const card = showPrivateMessage(data);
+  addText(card, 'private-message-headline', plan.clarification, 'h3');
+  const actions = addText(card, 'origin-actions private-message-actions', '', 'div');
+  const buttons = choices.map((answer) => {
+    const button = addText(actions, 'outline-button', answer, 'button');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      if (pendingTimeQuestion !== question || elements['plan-button'].disabled) return;
+      for (const option of buttons) option.disabled = true;
+      feedback.textContent = '출발 계획을 확인 중이에요.';
+      void loadPlan(withTimeAnswer(currentGroupTranscript(), answer), origin, null, answer);
+    });
+    return button;
+  });
+  const feedback = addText(card, 'feedback', '');
+  feedback.setAttribute('role', 'status');
+  const question = { buttons, feedback };
+  pendingTimeQuestion = question;
+  setMobilePlanExpanded(false);
+  buttons[0].focus({ preventScroll: true });
+  showPrivateMessageInView(card);
+}
+
 function addPrivateActions(message) {
   const actions = addText(message, 'origin-actions private-message-actions', '', 'div');
   const current = addText(actions, 'outline-button', '현재 위치에서 다시 확인', 'button');
@@ -446,18 +567,19 @@ function privateUnavailable(context, text) {
   showPrivateMessageInView(message);
 }
 
-function renderPrivateComparison(context, latest, checkedAt, source) {
+function renderPrivateComparison(context, latest, checkedAt, source, origin = context.origin) {
   const assessment = evaluateOverdueDeparture(context.plan, latest.plan, checkedAt, true);
   if (assessment.status === 'not_due') {
     context.privateResult = null;
+    updateDeparturePreview();
     elements['private-departure-message'].hidden = true;
     return;
   }
   if (isCancelledPlan(latest.plan) || ['changed_appointment', 'clarification'].includes(assessment.status)) {
     resetPlan();
-    renderPlan(latest.plan, latest.mode);
+    renderRequestedPlan(latest, origin);
     elements['chat-plan-notice'].textContent = isCancelledPlan(latest.plan) ? '약속이 취소됐어요. 출발 계획을 해제했어요.'
-      : '약속 정보를 다시 확인해야 해요. 기존 출발 계획을 해제했어요.';
+      : pendingTimeQuestion ? '' : '약속 정보를 다시 확인해야 해요. 기존 출발 계획을 해제했어요.';
     return;
   }
 
@@ -469,6 +591,7 @@ function renderPrivateComparison(context, latest, checkedAt, source) {
     return;
   }
   context.privateResult = { latest, checkedAt, source };
+  updateDeparturePreview();
   const { transit, taxi } = assessment;
   const clock = (arrival) => formatKoreanTime(arrival, context.plan.date);
   addText(message, 'private-message-headline', transit.lateMinutes > 0 ? `권장 출발 시각이 지났어요. 대중교통으로는 최소 ${transit.lateMinutes}분 늦어요.`
@@ -544,7 +667,7 @@ async function checkPrivateDeparture(manualOrigin = null) {
     checkedAppointments.add(id);
     const latest = await requestPlan(context.transcript, origin, true);
     if (activePlan !== context) return;
-    renderPrivateComparison(context, latest, Date.now(), origin.label);
+    renderPrivateComparison(context, latest, Date.now(), origin.label, origin);
   } catch (error) {
     if (activePlan === context) privateUnavailable(context, error.message || '도착 가능성을 확인하지 못했어요.');
   } finally {
@@ -617,12 +740,17 @@ elements['message-form'].addEventListener('submit', (event) => {
   elements.message.focus();
 });
 
-elements['reset-example'].addEventListener('click', () => {
-  restoredTranscript = '';
-  elements['restored-appointment'].hidden = true;
-  messages.splice(0, messages.length, ...DEMO_MESSAGES);
+function resetExampleMessages() {
+  messages.splice(0, messages.length, ...(timeCheckExample ? timeCheckMessages : DEMO_MESSAGES));
   elements.messages.replaceChildren();
   for (const message of messages) appendMessage(message);
+}
+
+elements['reset-example'].addEventListener('click', () => {
+  restoredTranscript = '';
+  confirmedTimeAnswer = '';
+  elements['restored-appointment'].hidden = true;
+  resetExampleMessages();
   elements.message.value = '';
   elements['composer-feedback'].textContent = '';
   elements.sender.value = '윤정';
@@ -714,11 +842,20 @@ window.addEventListener('pageshow', () => {
   void checkPrivateDeparture();
 });
 
-const demoTimeStep = 5 * 60_000;
-const demoDayLength = 24 * 60 * 60_000;
+elements['departure-preview'].addEventListener('toggle', updateDeparturePreview);
+elements['departure-preview-earlier'].addEventListener('click', () => stepDeparturePreview(-timeStepMs));
+elements['departure-preview-later'].addEventListener('click', () => stepDeparturePreview(timeStepMs));
 
-elements['demo-time-earlier'].addEventListener('click', () => stepPreviewTime(-demoTimeStep));
-elements['demo-time-later'].addEventListener('click', () => stepPreviewTime(demoTimeStep));
+function stepDeparturePreview(offset) {
+  if (previewDepartureAt === null) return;
+  previewDepartureAt += offset;
+  updateDeparturePreview();
+}
+
+const demoDayLength = 24 * 60 * minuteMs;
+
+elements['demo-time-earlier'].addEventListener('click', () => stepPreviewTime(-timeStepMs));
+elements['demo-time-later'].addEventListener('click', () => stepPreviewTime(timeStepMs));
 elements['demo-time'].addEventListener('input', updatePreviewNotice);
 elements['demo-time'].addEventListener('change', updatePreviewNotice);
 
@@ -732,6 +869,10 @@ elements.copy.addEventListener('click', async () => {
 });
 
 function startPreviewNotice() {
+  if (timeCheckExample) {
+    void loadPlan(currentTranscript(), selectedOrigin);
+    return;
+  }
   elements['demo-time'].value = DEMO_PLAN.demo_now ?? '18:39';
   updatePreviewNotice();
 }
@@ -745,8 +886,8 @@ function updatePreviewNotice() {
   const time = elements['demo-time'];
   const milliseconds = time.valueAsNumber;
   const hasTime = Number.isFinite(milliseconds);
-  elements['demo-time-earlier'].disabled = !hasTime || milliseconds < demoTimeStep;
-  elements['demo-time-later'].disabled = !hasTime || milliseconds >= demoDayLength - demoTimeStep;
+  elements['demo-time-earlier'].disabled = !hasTime || milliseconds < timeStepMs;
+  elements['demo-time-later'].disabled = !hasTime || milliseconds >= demoDayLength - timeStepMs;
 
   const transcript = currentTranscript();
   if (live || !webModeKnown || !isDemoScenario(transcript, selectedOrigin)) return;
@@ -765,6 +906,7 @@ function restoreLivePlan() {
   const stored = readStoredPlan();
   if (!stored || revision !== 0) return;
   const { plan, originKind } = stored;
+  confirmedTimeAnswer = typeof stored.confirmedTimeAnswer === 'string' ? stored.confirmedTimeAnswer : '';
   const origin = originKind === 'demo' ? DEMO_ORIGIN : originKind === 'saved_origin' ? savedOrigin
     : { source: 'current_location', label: '현재 위치' };
   selectedOrigin = origin ?? { source: 'saved_origin', label: '저장 위치 선택 필요' };
@@ -785,14 +927,18 @@ function restoreLivePlan() {
 function setWebMode(operating) {
   live = operating;
   webModeKnown = true;
+  timeCheckExample = !live && new URLSearchParams(window.location.search).get('example') === 'time-check';
   elements.mode.textContent = live ? '운영 모드' : '예시 시연';
   elements['copy-area'].hidden = live;
   elements['reset-example'].hidden = live;
-  elements['demo-time-control'].hidden = live;
+  elements['demo-time-control'].hidden = live || timeCheckExample;
   elements['plan-storage-note'].hidden = !live;
   updateMobilePlan();
   if (live) restoreLivePlan();
-  else startPreviewNotice();
+  else {
+    if (timeCheckExample) resetExampleMessages();
+    startPreviewNotice();
+  }
 }
 
 setWebMode(false);

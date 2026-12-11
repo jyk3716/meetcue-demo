@@ -58,6 +58,21 @@ export function mayChangeAppointment(text) {
   });
 }
 
+export function getMeridiemChoices(question) {
+  if (typeof question !== 'string' || !question.trim()) return [];
+  const periods = ['오전', '오후'];
+  const clockPattern = /(?<!\d)(?:1[0-2]|0?[1-9]|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열두|열한|열)\s*시(?!간)(?:\s*(?:[0-5]?\d\s*분|반))?/u;
+  const clock = question.match(clockPattern)?.[0];
+  const confirmsOneTime = new RegExp(`(?:오전|오후)\\s*${clockPattern.source}(?:가|이)?\\s*(?:맞나요|인가요)`, 'u');
+  if (!periods.every((period) => question.includes(period)) && !confirmsOneTime.test(question)) return [];
+
+  return periods.map((period) => {
+    const matchingClock = question.match(new RegExp(`${period}\\s*(${clockPattern.source})`, 'u'))?.[1] ?? clock;
+    const label = matchingClock?.replace(/\s+(?=시|분)/g, '').replace(/\s+/g, ' ');
+    return label ? `${period} ${label}` : period;
+  });
+}
+
 export function createAgentInput(transcript, origin, includeTaxi = false) {
   if (typeof transcript !== 'string' || !transcript.trim() || !isValidOrigin(origin)) {
     throw new TypeError('약속 대화와 유효한 출발지가 필요해요.');
