@@ -291,7 +291,12 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 
 #locate, #demo-origin, #saved-origin, #save-origin, #forget-origin, #copy-area { display: none; }
 
+.chat-thread, #mobile-plan-details > .departure { scrollbar-width: none; }
+.chat-thread::-webkit-scrollbar, #mobile-plan-details > .departure::-webkit-scrollbar { display: none; }
+
 @media (min-width: 560px) and (min-height: 420px) {
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
   body {
     --phone-gutter: clamp(10px, 2dvh, 30px);
     display: grid;
