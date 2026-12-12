@@ -369,3 +369,29 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
     max-height: min(calc(.44 * var(--phone-chat-height)), 420px, calc(var(--phone-chat-height) - 210px));
   }
 }
+
+.lookup-mode {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 34px;
+  padding: 3px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+  background: #fff;
+}
+.lookup-mode a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid #c5e3d8;
+  border-radius: 6px;
+  color: var(--accent);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lookup-mode a:is(:hover, :focus-visible) { background: var(--soft); }
+.lookup-mode a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
