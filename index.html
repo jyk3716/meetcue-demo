@@ -4,20 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
-  <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=hidden-scrollbars-1">
-  <script type="module" src="./app.js?v=demo-start-1828"></script>
+  <title>MeetCue · 실제 조회</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.mjs"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="brand"><span class="brand-mark" aria-hidden="true">M</span><strong>MeetCue</strong></div>
-    <span class="mode-tag" id="mode">예시 시연</span>
+    <span class="mode-tag" id="mode">연결 확인 중</span>
   </header>
   <main class="layout">
     <div class="intro">
       <p class="slogan">P.S. &nbsp; Plan &amp; Set Off</p>
       <h1>약속에서 출발까지</h1>
-      <p class="preview-help">공개 예시 대화와 가상 이동 시간으로 출발 계획과 지각 판단을 체험해요.</p>
       <details class="intro-credit">
         <summary aria-label="서비스 정보">서비스 정보</summary>
         <div>
@@ -51,6 +50,7 @@
             <button id="reset-example" type="button" class="text-button" hidden>다시 시작</button>
           </div>
         </header>
+        <nav class="lookup-mode" aria-label="조회 모드"><a href="https://jyk3716.github.io/meetcue-demo/">웹 시연</a></nav>
         <div id="chat-plan-notice" class="chat-plan-notice" role="status"></div>
         <div id="mobile-plan">
           <button id="mobile-plan-toggle" type="button" aria-controls="mobile-plan-details" aria-expanded="false">
@@ -70,7 +70,6 @@
                 <h2 id="departure-title">내 출발 계획</h2>
               </header>
               <div class="departure-body">
-                <p class="preview-sheet-note">예시 대화와 가상 경로로 시연해요.</p>
                 <div class="origin-display">
                   <span class="pin" aria-hidden="true"></span>
                   <div class="origin-text"><p class="label">출발지</p><strong id="origin-name"></strong><p id="origin-detail"></p></div>
