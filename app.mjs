@@ -264,14 +264,15 @@ function checkReminder() {
   if (reminderAt === null) return;
   clearTimeout(reminderTimer);
   reminderTimer = null;
-  const remaining = reminderAt - Date.now();
+  const scheduledAt = reminderAt;
+  const remaining = scheduledAt - Date.now();
   if (remaining > 0) {
     reminderTimer = setTimeout(checkReminder, Math.min(remaining, 2147483647));
   } else if (document.visibilityState === 'visible') {
     clearReminder();
     elements['reminder-toggle'].hidden = true;
-    if (remaining < 0) void checkPrivateDeparture();
-    else elements['chat-plan-notice'].textContent = '권장 출발 시각이 됐어요. 지금 출발 계획을 확인해 보세요.';
+    if (remaining <= -minuteMs) void checkPrivateDeparture();
+    else showDepartureReminder(activePlan, scheduledAt);
   }
 }
 
@@ -477,9 +478,12 @@ async function loadPlan(transcript, origin, previous = null, answer = null) {
     if (confirmedUnchanged) {
       elements['chat-plan-notice'].textContent = previous.notice;
       if (previous.reminderAt !== null) startReminder(previous.reminderAt);
-      if (previous.context.privateResult) {
-        const { latest, checkedAt, source } = previous.context.privateResult;
+      const { privateResult, privateReminderAt } = previous.context;
+      if (privateResult) {
+        const { latest, checkedAt, source } = privateResult;
         renderPrivateComparison(activePlan, latest, checkedAt, source);
+      } else if (privateReminderAt && Date.now() - privateReminderAt < minuteMs) {
+        showDepartureReminder(activePlan, privateReminderAt);
       }
     } else if (isCancelledPlan(data.plan)) {
       elements['chat-plan-notice'].textContent = '약속이 취소됐어요. 출발 계획을 해제했어요.';
@@ -554,6 +558,33 @@ function showPrivateMessageInView(message) {
     const thread = elements['chat-thread'];
     thread.scrollTop = message.offsetTop - 12;
   });
+}
+
+function showDepartureReminder(context, scheduledAt) {
+  const message = elements['private-departure-message'];
+  if (!message.hidden && context.privateReminderAt === scheduledAt) return;
+
+  context.privateResult = null;
+  const card = showPrivateMessage(context);
+  context.privateReminderAt = scheduledAt;
+  if (context.mode === 'live') {
+    elements['reminder-toggle'].hidden = true;
+    reminderTimer = setTimeout(() => {
+      reminderTimer = null;
+      void checkPrivateDeparture();
+    }, scheduledAt + minuteMs - Date.now());
+  }
+  addText(card, 'private-message-headline', '권장 출발 시각이 됐어요.', 'h3');
+  const clock = formatKoreanTime(scheduledAt, context.plan.date);
+  addText(card, 'private-message-route', `${clock} 출발 · ${context.plan.place}`);
+  const actions = addText(card, 'private-message-actions', '', 'div');
+  const button = addText(actions, 'outline-button', '출발 계획 보기', 'button');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    setMobilePlanExpanded(true);
+    mobilePlanToggle.focus({ preventScroll: true });
+  });
+  showPrivateMessageInView(card);
 }
 
 function normalizePlaceChoice(candidate) {
@@ -631,6 +662,7 @@ function privateUnavailable(context, text) {
 }
 
 function renderPrivateComparison(context, latest, checkedAt, source, origin = context.origin) {
+  context.privateReminderAt = undefined;
   const assessment = evaluateOverdueDeparture(context.plan, latest.plan, checkedAt, true);
   if (assessment.status === 'not_due') {
     context.privateResult = null;
@@ -704,7 +736,8 @@ async function checkPrivateDeparture(manualOrigin = null) {
   if (context?.mode !== 'live' || privateBusy || document.visibilityState !== 'visible') return;
   const now = Date.now();
   const departure = getDepartureTimestamp(context.plan);
-  if (!Number.isFinite(departure) || now <= departure || now > parseKoreanTime(context.plan.date, context.plan.time) + storageGraceMs) return;
+  if (!Number.isFinite(departure) || now < departure + minuteMs
+      || now > parseKoreanTime(context.plan.date, context.plan.time) + storageGraceMs) return;
 
   const id = appointmentId(context.plan);
   if (!manualOrigin && (checkedAppointments.has(id) || context.privatePromptShown)) {
@@ -1013,6 +1046,10 @@ function updatePreviewNotice() {
   }
   if (!activePlan) applyPlan({ mode: 'preview', plan: DEMO_PLAN }, transcript, DEMO_ORIGIN);
   if (activePlan?.mode !== 'preview' || (!message.hidden && activePlan.privateResult?.checkedAt === checkedAt)) return;
+  if (checkedAt === getDepartureTimestamp(activePlan.plan)) {
+    showDepartureReminder(activePlan, checkedAt);
+    return;
+  }
   renderPrivateComparison(activePlan, activePlan, checkedAt, '예상 경로');
 }
 
