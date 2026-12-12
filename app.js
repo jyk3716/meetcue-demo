@@ -66,11 +66,8 @@ const elements = Object.fromEntries([
   'copy-area', 'copy', 'copy-status',
   'mobile-plan', 'mobile-plan-toggle', 'mobile-plan-departure', 'mobile-plan-meeting', 'mobile-plan-details',
 ].map((id) => [id, document.getElementById(id)]));
-const workspace = document.querySelector('.workspace');
-const departurePanel = workspace.querySelector('.departure');
 const mobilePlanToggle = elements['mobile-plan-toggle'];
 const mobilePlanDetails = elements['mobile-plan-details'];
-const mobileLayout = window.matchMedia('(max-width: 720px)');
 const roomToggle = elements['chat-room-toggle'];
 const roomList = elements['chat-room-list'];
 
@@ -469,7 +466,7 @@ async function loadPlan(transcript, origin, previous = null, answer = '') {
       elements['chat-plan-notice'].textContent = '약속이 취소됐어요. 출발 계획을 해제했어요.';
     } else if (answeringQuestion && activePlan) {
       elements['chat-plan-notice'].textContent = `${answer}로 확인했어요. 출발 계획을 만들었어요.`;
-      if (mobileLayout.matches) mobilePlanToggle.focus({ preventScroll: true });
+      mobilePlanToggle.focus({ preventScroll: true });
     } else if (previous && !pendingTimeQuestion) {
       elements['chat-plan-notice'].textContent = activePlan ? '약속이 바뀌어 새 출발 계획을 만들었어요.'
         : '확인할 약속 정보가 있어요. 출발 계획에서 확인해 주세요.';
@@ -733,17 +730,6 @@ elements['mobile-plan'].addEventListener('keydown', (event) => {
   setMobilePlanExpanded(false);
   mobilePlanToggle.focus();
 });
-
-function placeDeparturePanel({ matches }) {
-  setMobilePlanExpanded(false);
-  const container = matches ? mobilePlanDetails : workspace;
-  if (departurePanel.parentElement !== container) container.append(departurePanel);
-  const privateMessage = elements['private-departure-message'];
-  if (!privateMessage.hidden) showPrivateMessageInView(privateMessage);
-}
-
-placeDeparturePanel(mobileLayout);
-mobileLayout.addEventListener('change', placeDeparturePanel);
 
 function setRoomMenuOpen(open) {
   roomList.hidden = !open;

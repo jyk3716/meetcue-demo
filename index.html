@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=room-switcher-1">
-  <script type="module" src="./app.js?v=room-switcher-2"></script>
+  <link rel="stylesheet" href="./styles.css?v=mobile-layout-1">
+  <script type="module" src="./app.js?v=mobile-layout-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -64,7 +64,50 @@
             </span>
             <span class="mobile-plan-chevron" aria-hidden="true"></span>
           </button>
-          <div id="mobile-plan-details" inert></div>
+          <div id="mobile-plan-details" inert>
+            <section class="panel departure" aria-labelledby="departure-title">
+              <header class="panel-header">
+                <h2 id="departure-title">내 출발 계획</h2>
+              </header>
+              <div class="departure-body">
+                <p class="preview-sheet-note">예시 대화와 가상 경로로 시연해요.</p>
+                <div class="origin-display">
+                  <span class="pin" aria-hidden="true"></span>
+                  <div class="origin-text"><p class="label">출발지</p><strong id="origin-name"></strong><p id="origin-detail"></p></div>
+                  <button type="button" id="locate" class="outline-button">현재 위치 사용</button>
+                </div>
+                <div class="origin-actions">
+                  <button type="button" id="demo-origin" class="outline-button">죽전역 사용</button>
+                  <button type="button" id="saved-origin" class="outline-button" hidden>저장한 출발지 사용</button>
+                  <button type="button" id="save-origin" class="text-button" hidden>이 위치 저장</button>
+                  <button type="button" id="forget-origin" class="text-button" hidden>저장 위치 삭제</button>
+                </div>
+                <p id="location-status" class="feedback" role="status"></p>
+                <button id="plan-button" type="button" class="primary-button">출발 계획 보기</button>
+                <div id="result" class="result" aria-live="polite" hidden></div>
+                <details id="departure-preview" class="departure-preview" hidden>
+                  <summary>출발 시각 바꿔보기</summary>
+                  <div class="departure-preview-body">
+                    <div class="departure-preview-clock" role="group" aria-label="가정한 출발 시각 조절">
+                      <button id="departure-preview-earlier" class="time-step" type="button" aria-label="출발 시각 5분 앞당기기">−5분</button>
+                      <time id="departure-preview-time"></time>
+                      <button id="departure-preview-later" class="time-step" type="button" aria-label="출발 시각 5분 늦추기">+5분</button>
+                    </div>
+                    <p id="departure-preview-arrival" class="departure-preview-arrival" role="status"></p>
+                    <p id="departure-preview-source" class="departure-preview-source">조회한 경로 기준</p>
+                  </div>
+                </details>
+                <div id="reminder" class="reminder" hidden>
+                  <button type="button" id="reminder-toggle" class="outline-button">이 화면에서 출발 알림 켜기</button>
+                  <p id="reminder-feedback" class="feedback" role="status"></p>
+                </div>
+                <div id="copy-area" class="copy-area" hidden>
+                  <button id="copy" type="button" class="text-button">Playground 요청 복사</button>
+                  <p id="copy-status" class="feedback" role="status"></p>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
         <div id="chat-thread" class="chat-thread">
           <div id="restored-appointment" class="restored-appointment" hidden></div>
@@ -79,48 +122,6 @@
           <button type="submit" class="small-button">보내기</button>
           <p id="composer-feedback" class="feedback composer-feedback" role="status"></p>
         </form>
-      </section>
-      <section class="panel departure" aria-labelledby="departure-title">
-        <header class="panel-header">
-          <h2 id="departure-title">내 출발 계획</h2>
-        </header>
-        <div class="departure-body">
-          <p class="preview-sheet-note">예시 대화와 가상 경로로 시연해요.</p>
-          <div class="origin-display">
-            <span class="pin" aria-hidden="true"></span>
-            <div class="origin-text"><p class="label">출발지</p><strong id="origin-name"></strong><p id="origin-detail"></p></div>
-            <button type="button" id="locate" class="outline-button">현재 위치 사용</button>
-          </div>
-          <div class="origin-actions">
-            <button type="button" id="demo-origin" class="outline-button">죽전역 사용</button>
-            <button type="button" id="saved-origin" class="outline-button" hidden>저장한 출발지 사용</button>
-            <button type="button" id="save-origin" class="text-button" hidden>이 위치 저장</button>
-            <button type="button" id="forget-origin" class="text-button" hidden>저장 위치 삭제</button>
-          </div>
-          <p id="location-status" class="feedback" role="status"></p>
-          <button id="plan-button" type="button" class="primary-button">출발 계획 보기</button>
-          <div id="result" class="result" aria-live="polite" hidden></div>
-          <details id="departure-preview" class="departure-preview" hidden>
-            <summary>출발 시각 바꿔보기</summary>
-            <div class="departure-preview-body">
-              <div class="departure-preview-clock" role="group" aria-label="가정한 출발 시각 조절">
-                <button id="departure-preview-earlier" class="time-step" type="button" aria-label="출발 시각 5분 앞당기기">−5분</button>
-                <time id="departure-preview-time"></time>
-                <button id="departure-preview-later" class="time-step" type="button" aria-label="출발 시각 5분 늦추기">+5분</button>
-              </div>
-              <p id="departure-preview-arrival" class="departure-preview-arrival" role="status"></p>
-              <p id="departure-preview-source" class="departure-preview-source">조회한 경로 기준</p>
-            </div>
-          </details>
-          <div id="reminder" class="reminder" hidden>
-            <button type="button" id="reminder-toggle" class="outline-button">이 화면에서 출발 알림 켜기</button>
-            <p id="reminder-feedback" class="feedback" role="status"></p>
-          </div>
-          <div id="copy-area" class="copy-area" hidden>
-            <button id="copy" type="button" class="text-button">Playground 요청 복사</button>
-            <p id="copy-status" class="feedback" role="status"></p>
-          </div>
-        </div>
       </section>
     </div>
   </main>
