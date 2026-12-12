@@ -460,8 +460,14 @@ async function loadPlan(transcript, origin, previous = null, answer = null) {
           && !placeKey(data.plan.place).includes(placeKey(answer.place.name))) {
         throw new Error('선택한 지점과 조회된 장소가 달라요.');
       }
+      const placeChoices = answer.place ? getPlaceChoices(data.plan) : [];
+      const asksForTime = data.plan.can_plan !== true && getMeridiemChoices(data.plan.clarification).length > 0;
+      if (answer.place && !placeChoices.length && !asksForTime && !isCancelledPlan(data.plan)
+          && (data.plan.route_status !== '조회 성공' || !data.plan.departure_time)) {
+        throw new Error(data.plan.clarification || data.plan.route_status || '선택한 장소까지의 경로를 조회하지 못했어요.');
+      }
       if (answer.time) confirmedTimeAnswer = answer.time;
-      if (answer.place && !getPlaceChoices(data.plan).length) confirmedPlaceAnswer = answer.place;
+      if (answer.place && !placeChoices.length) confirmedPlaceAnswer = answer.place;
       pendingQuestion = null;
       elements['private-departure-message'].hidden = true;
       elements['private-departure-message'].replaceChildren();
