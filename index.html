@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="단톡방 약속으로 내 출발 계획을 만드는 MeetCue">
   <title>MeetCue</title>
-  <link rel="stylesheet" href="./styles.css?v=live-lookup-1">
+  <link rel="stylesheet" href="./styles.css?v=compact-lookup-1">
   <script type="module" src="./app.js?v=demo-start-1828"></script>
 </head>
 <body>
@@ -51,9 +51,11 @@
             <button id="reset-example" type="button" class="text-button" hidden>다시 시작</button>
           </div>
         </header>
-        <nav class="lookup-mode" aria-label="조회 모드"><a href="https://meetcue-live-ps.onrender.com/">실제 조회</a></nav>
         <div id="chat-plan-notice" class="chat-plan-notice" role="status"></div>
         <div id="mobile-plan">
+          <nav class="lookup-mode" aria-label="조회 모드">
+            <a href="https://meetcue-live-ps.onrender.com/" aria-label="실제 조회"><span>실제</span><span>조회</span></a>
+          </nav>
           <button id="mobile-plan-toggle" type="button" aria-controls="mobile-plan-details" aria-expanded="false">
             <span class="mobile-plan-icon" aria-hidden="true"></span>
             <span class="mobile-plan-copy">
