@@ -2,7 +2,7 @@ import {
   createAgentInput, createTranscript, DEMO_MESSAGES, DEMO_ORIGIN, DEMO_PLAN, DEMO_REFERENCE_DATE,
   compareDeparture, describeTransitSteps, evaluateOverdueDeparture, findPlannedTransitOption, formatKoreanTime, getCurrentOrigin,
   getDepartureTimestamp, getMeridiemChoices, isValidOrigin, mayChangeAppointment, parseKoreanTime,
-} from './meetcue.js?v=time-check-card-1';
+} from './meetcue.js?v=demo-start-1828';
 
 const storedOriginKey = 'meetcue.saved-origin';
 const storedPlanKey = 'meetcue.confirmed-plan.v1';
@@ -937,7 +937,8 @@ function startPreviewNotice() {
     void loadPlan(currentTranscript(), selectedOrigin);
     return;
   }
-  elements['demo-time'].value = DEMO_PLAN.demo_now ?? '18:39';
+  const time = elements['demo-time'];
+  time.value = time.defaultValue;
   updatePreviewNotice();
 }
 

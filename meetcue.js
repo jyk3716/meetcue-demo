@@ -20,7 +20,6 @@ export const DEMO_PLAN = {
   agreement_status: '확정', can_plan: true, date: DEMO_DATE, time: '19:00',
   place: '스타벅스 판교알파돔타워점', route_status: '조회 성공', travel_minutes: 24,
   early_arrival_minutes: 5, departure_time: '18:31', departure_day_offset: 0,
-  demo_now: '18:43',
   taxi_option: { driving_seconds: 660, fare_won: 7800, pickup_wait_minutes: 5 },
   route_options: [
     { travel_minutes: 24, fare_won: 1600, summary: '대중교통 A · 가상 경로', steps: [{ mode: 'subway', line: '예시 A선', from: '죽전역', to: '예시 환승역', minutes: 9 }, { mode: 'subway', line: '예시 B선', from: '예시 환승역', to: '판교역', minutes: 10 }, { mode: 'walk', line: '', from: '판교역', to: '약속 장소', minutes: 5 }] },
