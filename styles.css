@@ -287,7 +287,6 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 }
 
 .preview-help { display: none; }
-.preview-sheet-note { margin: 0; color: var(--muted); font-size: 0.82rem; }
 
 #locate, #demo-origin, #saved-origin, #save-origin, #forget-origin, #copy-area { display: none; }
 
