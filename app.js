@@ -742,7 +742,7 @@ function isTimeCheckRoom() {
 
 function updateRoomHeader() {
   const name = timeCheckExample ? '하린' : '민지';
-  roomToggle.textContent = timeCheckExample ? '광교 약속' : '판교 약속';
+  roomToggle.textContent = name;
   elements['chat-room-members'].textContent = `${name}, 윤정`;
   const participant = elements.sender.options[1];
   participant.textContent = participant.value = name;
