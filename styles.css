@@ -87,7 +87,7 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
   background: var(--soft); color: var(--ink); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
 }
 .chat-thread {
-  flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 23px 22px;
+  position: relative; flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 23px 22px;
   min-height: 220px; max-height: 410px; overflow-y: auto; overflow-anchor: none; background: #f9fbfc;
 }
 .messages { display: flex; flex-direction: column; flex-shrink: 0; gap: inherit; }
@@ -293,7 +293,7 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 
 @media (min-width: 560px) and (min-height: 420px) {
   body {
-    --phone-gutter: clamp(12px, 3dvh, 34px);
+    --phone-gutter: clamp(10px, 2dvh, 30px);
     display: grid;
     place-items: center;
     min-height: 100dvh;
@@ -301,46 +301,66 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
     background: radial-gradient(ellipse at 50% 20%, #fcfefd, #ecf2f2 75%);
   }
   .layout {
-    --phone-top: 27px;
-    --phone-side: 8px;
-    --phone-bottom: 17px;
-    --phone-bezel: calc(var(--phone-top) + var(--phone-bottom) + 2px);
-    --phone-height: min(878px, calc(100dvh - 2 * var(--phone-gutter)));
-    --phone-screen-height: calc(var(--phone-height) - var(--phone-bezel));
-    width: 100%;
-    max-width: calc(390px + 2 * var(--phone-side) + 2px);
+    /* iPhone 16 body dimensions and display resolution. */
+    --phone-width: 424px;
+    --phone-height: calc(var(--phone-width) * 147.6 / 71.6);
+    --phone-screen-width: 390px;
+    --phone-screen-height: calc(var(--phone-screen-width) * 2556 / 1179);
+    --phone-screen-top: calc((var(--phone-height) - var(--phone-screen-height)) / 2);
+    --phone-screen-side: calc((var(--phone-width) - var(--phone-screen-width)) / 2);
+    --phone-status: 49px;
+    --phone-home: 20px;
+    --phone-chat-height: calc(var(--phone-screen-height) - var(--phone-status) - var(--phone-home));
+    display: grid;
+    place-items: center;
+    width: var(--phone-width);
     height: var(--phone-height);
-    padding: var(--phone-top) var(--phone-side) var(--phone-bottom);
-    border: 1px solid #4a5a5d;
-    border-radius: 35px;
-    background: #202a2d;
-    box-shadow: 0 20px 52px #162b3138, 0 4px 12px #162b3124, inset 0 0 0 1px #ffffff13;
+    max-width: none;
+    zoom: .74;
+    border-radius: 55px;
+    background: linear-gradient(145deg, #585d65, #17191e 23%, #101215 72%, #4d5159);
+    box-shadow: 0 24px 58px #162b313d, 0 5px 15px #162b3124, inset 0 0 0 1px #9ca6ac, inset 0 0 0 3px #080a0d80;
+  }
+  @supports (zoom: calc(1px / 1px)) {
+    .layout {
+      zoom: clamp(.68, calc((100dvh - 2 * var(--phone-gutter)) / var(--phone-height)), 1);
+    }
+  }
+  .workspace {
+    width: var(--phone-screen-width);
+    height: var(--phone-screen-height);
+    padding-block: var(--phone-status) var(--phone-home);
+    overflow: hidden;
+    border-radius: 42px;
+    background: #fff;
   }
   .layout::before, .layout::after {
     content: "";
     position: absolute;
     left: 50%;
+    z-index: 4;
     transform: translateX(-50%);
     border-radius: 999px;
     pointer-events: none;
   }
   .layout::before {
-    top: 8px;
-    width: 50px;
-    height: 10px;
-    border: 1px solid #435154;
-    background: radial-gradient(circle at 79% 50%, #65828e 0 1px, #2d4753 1.5px 2px, transparent 2.5px), #0f1719;
+    top: calc(var(--phone-screen-top) + 11px);
+    width: 112px;
+    height: 30px;
+    background: radial-gradient(circle at 86% 50%, #4d667d 0 1px, #20293a 2px 3px, transparent 4px), #0a0a0c;
   }
   .layout::after {
-    bottom: 6px;
-    width: 94px;
-    height: 3px;
-    background: #a7b5b7;
+    bottom: calc(var(--phone-screen-top) + 7px);
+    width: 128px;
+    height: 4px;
+    background: #20232a;
   }
-  .chat { border-radius: 24px; }
-  .intro { top: calc(var(--phone-top) + 9px); right: calc(var(--phone-side) + 16px); }
+  .intro {
+    top: calc(var(--phone-screen-top) + var(--phone-status) + 9px);
+    right: calc(var(--phone-screen-side) + 16px);
+  }
   .intro-credit > div { max-width: 360px; }
   #mobile-plan-details > .departure {
-    max-height: min(calc(.44 * var(--phone-screen-height)), 420px, calc(var(--phone-screen-height) - 210px));
+    max-height: min(calc(.44 * var(--phone-chat-height)), 420px, calc(var(--phone-chat-height) - 210px));
   }
 }

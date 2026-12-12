@@ -530,7 +530,7 @@ function showPrivateMessageInView(message) {
   window.requestAnimationFrame(() => {
     if (message.hidden) return;
     const thread = elements['chat-thread'];
-    thread.scrollTop += message.getBoundingClientRect().top - thread.getBoundingClientRect().top - 12;
+    thread.scrollTop = message.offsetTop - 12;
   });
 }
 
