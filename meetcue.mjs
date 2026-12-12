@@ -11,6 +11,7 @@ export const DEMO_MESSAGES = Object.freeze([
   { sender: '윤정', text: '6시는 좀 빠듯해. 7시는 어때?' },
   { sender: '윤정', text: '날도 추운데 역 근처 카페에서 바로 보자.' },
   { sender: '민지', text: '그래 그럼 스타벅스 판교알파돔타워점에서 보자.' },
+  { sender: '윤정', text: '좋아.' },
 ]);
 
 export const DEMO_REFERENCE_DATE = '2026-12-11';
