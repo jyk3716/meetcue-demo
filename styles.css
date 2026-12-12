@@ -118,6 +118,13 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .private-message-credit { margin-top: 5px; }
 .private-message-credit .transit-credit { font-size: 11px; }
 .private-message-actions:has(> button) { margin-top: 8px; }
+.private-place-options { display: grid; gap: 6px; }
+.private-place-option {
+  display: grid; gap: 3px; min-height: 44px; text-align: left;
+  color: var(--ink); line-height: 1.4; overflow-wrap: anywhere;
+}
+.private-place-option:disabled { opacity: .75; }
+.private-place-address { color: var(--muted); font-size: 12px; font-weight: 500; }
 .message-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px; padding: 13px; border-top: 1px solid var(--line); }
 .message-form input, .message-form select { border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); padding: 10px; min-width: 0; font-size: 13px; }
 .message-form .composer-feedback { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }

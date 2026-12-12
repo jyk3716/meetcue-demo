@@ -50,8 +50,9 @@ let reminderTimer = null;
 let previewDepartureAt = null;
 let restoredTranscript = '';
 let privateBusy = false;
-let pendingTimeQuestion = null;
+let pendingQuestion = null;
 let confirmedTimeAnswer = '';
+let confirmedPlaceAnswer = null;
 let timeCheckExample = false;
 
 const elements = Object.fromEntries([
@@ -134,6 +135,7 @@ function persistPlan(context) {
       originKind: context.originKind,
       transcript: currentGroupTranscript(),
       ...(confirmedTimeAnswer && { confirmedTimeAnswer }),
+      ...(confirmedPlaceAnswer && { confirmedPlaceAnswer }),
     }));
   } catch {
     // The current visit still works without local storage.
@@ -174,14 +176,21 @@ function currentGroupTranscript() {
   return `${restoredTranscript.trimEnd()}\n${datedMessages.map(({ sender, text }) => `${sender}: ${text}`).join('\n')}`;
 }
 
-function withTimeAnswer(transcript, answer) {
-  if (!answer) return transcript;
-  const note = answer === '오전' || answer === '오후' ? `${answer}가 맞아요.` : `약속 시각은 ${answer}가 맞아요.`;
-  return `${transcript}\n\n[단톡방 밖에서 사용자가 확인한 답변]\n사용자 확인: ${note}`;
+function withConfirmations(transcript, time, place) {
+  const answers = [];
+  if (time) {
+    const note = time === '오전' || time === '오후' ? `${time}가 맞아요.` : `약속 시각은 ${time}가 맞아요.`;
+    answers.push(`사용자 확인: ${note}`);
+  }
+  if (place) {
+    answers.push(`사용자 확인: 약속 장소는 ${place.name}이 맞아요.`);
+    if (place.address) answers.push(`선택한 후보 주소: ${place.address}`);
+  }
+  return answers.length ? `${transcript}\n\n[단톡방 밖에서 사용자가 확인한 답변]\n${answers.join('\n')}` : transcript;
 }
 
-function currentTranscript() {
-  return withTimeAnswer(currentGroupTranscript(), confirmedTimeAnswer);
+function currentTranscript(answer = {}) {
+  return withConfirmations(currentGroupTranscript(), answer.time ?? confirmedTimeAnswer, answer.place ?? confirmedPlaceAnswer);
 }
 
 function isDemoScenario(transcript, origin) {
@@ -221,7 +230,7 @@ function resetPlan() {
   forgetStoredPlan(activePlan);
   activePlan = null;
   pendingReview = null;
-  pendingTimeQuestion = null;
+  pendingQuestion = null;
   privateBusy = false;
   const privateMessage = elements['private-departure-message'];
   privateMessage.hidden = true;
@@ -320,11 +329,11 @@ function isCancelledPlan(plan) {
   return plan.agreement_status === '취소' || plan.route_status === '약속 취소';
 }
 
-function renderPlan(plan, mode, showTimeQuestion = false) {
+function renderPlan(plan, mode, showQuestion = false) {
   const result = elements.result;
   result.replaceChildren();
   updateMobilePlan(plan);
-  if (showTimeQuestion) {
+  if (showQuestion) {
     result.hidden = true;
     return;
   }
@@ -347,17 +356,6 @@ function renderPlan(plan, mode, showTimeQuestion = false) {
   } else {
     addText(result, '', plan.clarification || plan.route_status || '약속 시간과 장소를 확인해 주세요.');
   }
-  const candidateNames = Array.isArray(plan.place_candidates)
-    ? plan.place_candidates.filter((place) => typeof place?.name === 'string' && place.name.trim())
-    : [];
-  if (candidateNames.length) {
-    const list = addText(result, 'route-options', '', 'ul');
-    for (const { name, address } of candidateNames) {
-      const row = addText(list, '', '', 'li');
-      addText(row, '', name, 'strong');
-      if (typeof address === 'string' && address.trim()) addText(row, '', address, 'small');
-    }
-  }
 }
 
 function previewPlan(transcript, origin) {
@@ -370,8 +368,8 @@ function previewPlan(transcript, origin) {
       clarification: '12월 19일 약속은 오전 7시인가요, 오후 7시인가요?', route_status: '약속 확인 필요',
     };
   }
-  const time = transcript === withTimeAnswer(timeCheckTranscript, '오전 7시') ? '07:00'
-    : transcript === withTimeAnswer(timeCheckTranscript, '오후 7시') ? '19:00' : '';
+  const time = transcript === withConfirmations(timeCheckTranscript, '오전 7시') ? '07:00'
+    : transcript === withConfirmations(timeCheckTranscript, '오후 7시') ? '19:00' : '';
   if (!time) return null;
 
   const earlyArrival = DEMO_PLAN.early_arrival_minutes;
@@ -434,16 +432,19 @@ function updateDeparturePreview() {
   elements['departure-preview-source'].textContent = origin ? `${origin} · 조회한 경로 기준` : '조회한 경로 기준';
 }
 
+function placeKey(place) {
+  return typeof place === 'string' ? place.normalize('NFC').replace(/\s+/g, '') : '';
+}
+
 function sameAppointment(plan, previous) {
-  const placeKey = (place) => typeof place === 'string' ? place.normalize('NFC').replace(/\s+/g, '') : '';
   return plan.can_plan !== false && !isCancelledPlan(plan) && !plan.clarification
     && plan.date === previous.date && plan.time === previous.time
     && placeKey(plan.place) && placeKey(plan.place) === placeKey(previous.place);
 }
 
-async function loadPlan(transcript, origin, previous = null, answer = '') {
+async function loadPlan(transcript, origin, previous = null, answer = null) {
   const requestRevision = revision;
-  const answeringQuestion = answer ? pendingTimeQuestion : null;
+  const answeringQuestion = answer ? pendingQuestion : null;
   pendingReview = previous;
   setPlanBusy(true);
   try {
@@ -455,8 +456,13 @@ async function loadPlan(transcript, origin, previous = null, answer = '') {
     const data = await requestPlan(transcript, origin);
     if (requestRevision !== revision) return;
     if (answeringQuestion) {
-      confirmedTimeAnswer = answer;
-      pendingTimeQuestion = null;
+      if (answer.place && data.plan.route_status === '조회 성공'
+          && !placeKey(data.plan.place).includes(placeKey(answer.place.name))) {
+        throw new Error('선택한 지점과 조회된 장소가 달라요.');
+      }
+      if (answer.time) confirmedTimeAnswer = answer.time;
+      if (answer.place && !getPlaceChoices(data.plan).length) confirmedPlaceAnswer = answer.place;
+      pendingQuestion = null;
       elements['private-departure-message'].hidden = true;
       elements['private-departure-message'].replaceChildren();
     }
@@ -472,9 +478,11 @@ async function loadPlan(transcript, origin, previous = null, answer = '') {
     } else if (isCancelledPlan(data.plan)) {
       elements['chat-plan-notice'].textContent = '약속이 취소됐어요. 출발 계획을 해제했어요.';
     } else if (answeringQuestion && activePlan) {
-      elements['chat-plan-notice'].textContent = `${answer}로 확인했어요. 출발 계획을 만들었어요.`;
+      elements['chat-plan-notice'].textContent = answer.place
+        ? `약속 장소는 ${answer.place.name}입니다. 출발 계획을 만들었어요.`
+        : `${answer.time}로 확인했어요. 출발 계획을 만들었어요.`;
       mobilePlanToggle.focus({ preventScroll: true });
-    } else if (previous && !pendingTimeQuestion) {
+    } else if (previous && !pendingQuestion) {
       elements['chat-plan-notice'].textContent = activePlan ? '약속이 바뀌어 새 출발 계획을 만들었어요.'
         : '확인할 약속 정보가 있어요. 출발 계획에서 확인해 주세요.';
     }
@@ -482,7 +490,7 @@ async function loadPlan(transcript, origin, previous = null, answer = '') {
     else void checkPrivateDeparture();
   } catch (error) {
     if (requestRevision !== revision) return;
-    if (answeringQuestion && pendingTimeQuestion === answeringQuestion) {
+    if (answeringQuestion && pendingQuestion === answeringQuestion) {
       answeringQuestion.feedback.textContent = `${error.message} 다시 눌러 주세요.`;
       for (const button of answeringQuestion.buttons) button.disabled = false;
       return;
@@ -509,6 +517,7 @@ function checkPlanAfterMessage(text) {
     context: activePlan, reminderAt, notice: elements['chat-plan-notice'].textContent,
   } : null);
   confirmedTimeAnswer = '';
+  confirmedPlaceAnswer = null;
   resetPlan();
   if (previous?.context.mode === 'live') {
     elements['chat-plan-notice'].textContent = '새 메시지로 약속이 바뀌었는지 확인 중이에요.';
@@ -541,31 +550,56 @@ function showPrivateMessageInView(message) {
   });
 }
 
+function normalizePlaceChoice(candidate) {
+  const name = typeof candidate?.name === 'string' ? candidate.name.replace(/\s+/g, ' ').trim() : '';
+  if (!name) return null;
+  const address = typeof candidate.address === 'string' ? candidate.address.replace(/\s+/g, ' ').trim() : '';
+  return { name, address };
+}
+
+function getPlaceChoices(plan) {
+  if (isCancelledPlan(plan) || plan.route_status === '조회 성공' || !Array.isArray(plan.place_candidates)) return [];
+  const choices = new Map();
+  for (const candidate of plan.place_candidates) {
+    const place = normalizePlaceChoice(candidate);
+    if (place) choices.set(JSON.stringify([place.name, place.address]), { place });
+  }
+  return [...choices.values()];
+}
+
 function renderRequestedPlan(data, origin) {
   const { plan } = data;
-  const choices = !isCancelledPlan(plan) && plan.can_plan !== true
-    ? getMeridiemChoices(plan.clarification) : [];
+  const timeChoices = !isCancelledPlan(plan) && plan.can_plan !== true
+    ? getMeridiemChoices(plan.clarification).map((time) => ({ time })) : [];
+  const placeChoices = timeChoices.length ? [] : getPlaceChoices(plan);
+  const choices = timeChoices.length ? timeChoices : placeChoices;
   renderPlan(plan, data.restored ? 'restored' : data.mode, choices.length > 0);
   if (!choices.length) return;
 
   const card = showPrivateMessage(data);
-  addText(card, 'private-message-headline', plan.clarification, 'h3');
-  const actions = addText(card, 'origin-actions private-message-actions', '', 'div');
+  const title = placeChoices.length ? (placeChoices.length === 1 ? '이 장소가 맞나요?' : '어느 지점에서 만나요?') : plan.clarification;
+  addText(card, 'private-message-headline', title, 'h3');
+  const actions = addText(card, placeChoices.length ? 'private-place-options private-message-actions'
+    : 'origin-actions private-message-actions', '', 'div');
   const buttons = choices.map((answer) => {
-    const button = addText(actions, 'outline-button', answer, 'button');
+    const button = addText(actions, answer.place ? 'outline-button private-place-option' : 'outline-button', answer.time ?? '', 'button');
     button.type = 'button';
+    if (answer.place) {
+      addText(button, '', answer.place.name, 'strong');
+      if (answer.place.address) addText(button, 'private-place-address', answer.place.address, 'span');
+    }
     button.addEventListener('click', () => {
-      if (pendingTimeQuestion !== question || elements['plan-button'].disabled) return;
+      if (pendingQuestion !== question || elements['plan-button'].disabled) return;
       for (const option of buttons) option.disabled = true;
       feedback.textContent = '출발 계획을 확인 중이에요.';
-      void loadPlan(withTimeAnswer(currentGroupTranscript(), answer), origin, null, answer);
+      void loadPlan(currentTranscript(answer), origin, null, answer);
     });
     return button;
   });
   const feedback = addText(card, 'feedback', '');
   feedback.setAttribute('role', 'status');
   const question = { buttons, feedback };
-  pendingTimeQuestion = question;
+  pendingQuestion = question;
   setMobilePlanExpanded(false);
   buttons[0].focus({ preventScroll: true });
   showPrivateMessageInView(card);
@@ -602,7 +636,7 @@ function renderPrivateComparison(context, latest, checkedAt, source, origin = co
     resetPlan();
     renderRequestedPlan(latest, origin);
     elements['chat-plan-notice'].textContent = isCancelledPlan(latest.plan) ? '약속이 취소됐어요. 출발 계획을 해제했어요.'
-      : pendingTimeQuestion ? '' : '약속 정보를 다시 확인해야 해요. 기존 출발 계획을 해제했어요.';
+      : pendingQuestion ? '' : '약속 정보를 다시 확인해야 해요. 기존 출발 계획을 해제했어요.';
     return;
   }
 
@@ -750,7 +784,7 @@ function isTimeCheckRoom() {
 
 function updateRoomHeader() {
   const name = timeCheckExample ? '하린' : '민지';
-  roomToggle.textContent = timeCheckExample ? '광교 약속' : '판교 약속';
+  roomToggle.textContent = name;
   elements['chat-room-members'].textContent = `${name}, 윤정`;
   const participant = elements.sender.options[1];
   participant.textContent = participant.value = name;
@@ -818,6 +852,7 @@ function resetExampleMessages() {
 function resetExample() {
   restoredTranscript = '';
   confirmedTimeAnswer = '';
+  confirmedPlaceAnswer = null;
   elements['restored-appointment'].hidden = true;
   resetExampleMessages();
   elements.message.value = '';
@@ -980,6 +1015,7 @@ function restoreLivePlan() {
   if (!stored || revision !== 0) return;
   const { plan, originKind } = stored;
   confirmedTimeAnswer = typeof stored.confirmedTimeAnswer === 'string' ? stored.confirmedTimeAnswer : '';
+  confirmedPlaceAnswer = normalizePlaceChoice(stored.confirmedPlaceAnswer);
   const origin = originKind === 'demo' ? DEMO_ORIGIN : originKind === 'saved_origin' ? savedOrigin
     : { source: 'current_location', label: '현재 위치' };
   selectedOrigin = origin ?? { source: 'saved_origin', label: '저장 위치 선택 필요' };
