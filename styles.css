@@ -290,3 +290,57 @@ h2 { font-size: 19px; line-height: 1.4; letter-spacing: -.04em; }
 .preview-sheet-note { margin: 0; color: var(--muted); font-size: 0.82rem; }
 
 #locate, #demo-origin, #saved-origin, #save-origin, #forget-origin, #copy-area { display: none; }
+
+@media (min-width: 560px) and (min-height: 420px) {
+  body {
+    --phone-gutter: clamp(12px, 3dvh, 34px);
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: var(--phone-gutter) 24px;
+    background: radial-gradient(ellipse at 50% 20%, #fcfefd, #ecf2f2 75%);
+  }
+  .layout {
+    --phone-top: 27px;
+    --phone-side: 8px;
+    --phone-bottom: 17px;
+    --phone-bezel: calc(var(--phone-top) + var(--phone-bottom) + 2px);
+    --phone-height: min(878px, calc(100dvh - 2 * var(--phone-gutter)));
+    --phone-screen-height: calc(var(--phone-height) - var(--phone-bezel));
+    width: 100%;
+    max-width: calc(390px + 2 * var(--phone-side) + 2px);
+    height: var(--phone-height);
+    padding: var(--phone-top) var(--phone-side) var(--phone-bottom);
+    border: 1px solid #4a5a5d;
+    border-radius: 35px;
+    background: #202a2d;
+    box-shadow: 0 20px 52px #162b3138, 0 4px 12px #162b3124, inset 0 0 0 1px #ffffff13;
+  }
+  .layout::before, .layout::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .layout::before {
+    top: 8px;
+    width: 50px;
+    height: 10px;
+    border: 1px solid #435154;
+    background: radial-gradient(circle at 79% 50%, #65828e 0 1px, #2d4753 1.5px 2px, transparent 2.5px), #0f1719;
+  }
+  .layout::after {
+    bottom: 6px;
+    width: 94px;
+    height: 3px;
+    background: #a7b5b7;
+  }
+  .chat { border-radius: 24px; }
+  .intro { top: calc(var(--phone-top) + 9px); right: calc(var(--phone-side) + 16px); }
+  .intro-credit > div { max-width: 360px; }
+  #mobile-plan-details > .departure {
+    max-height: min(calc(.44 * var(--phone-screen-height)), 420px, calc(var(--phone-screen-height) - 210px));
+  }
+}
